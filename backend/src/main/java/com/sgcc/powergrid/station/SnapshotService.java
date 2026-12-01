@@ -292,8 +292,13 @@ public class SnapshotService {
             Map<String, Object> source = objectMapper.readValue(String.valueOf(run.get("source_record")), new TypeReference<>() {});
             if ("imported_armv7_sdk".equals(source.get("archive_kind"))) {
                 run.put("steps", List.of());
-                run.put("release_checks", List.of(
-                        Map.of("check_id", "field_accuracy", "name", "真实现场精度验收", "status", "pending")));
+                var checks = new ArrayList<Map<String, Object>>();
+                if (source.containsKey("sdk_validation")) {
+                    checks.add(releaseCheck("frozen_model", "冻结模型摘要核对"));
+                    checks.add(releaseCheck("offline_evaluation", "交付方逐轮复算与选型记录核对"));
+                }
+                checks.add(Map.of("check_id", "field_accuracy", "name", "真实现场精度验收", "status", "pending"));
+                run.put("release_checks", checks);
             } else if ("imported_formal_v1".equals(source.get("archive_kind"))) {
                 run.put("release_checks", List.of(releaseCheck("digest", "发布权重摘要核对"),
                         releaseCheck("causality", "输出因果性检查（训练归档）"),

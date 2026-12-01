@@ -4,7 +4,7 @@ import { Archive, Brain, Database, ShieldCheck, SolarPanel } from "@phosphor-ico
 import { SYSTEM_CONFIG } from "../../config/system";
 import { modelAdapter, type ModelTask } from "../../services/modelAdapter";
 import type { StationSnapshot, TrainingProcessRun } from "../../types/domain";
-import { dateText, percentText } from "../../utils/format";
+import { dateText, validationMetricName, validationMetricText } from "../../utils/format";
 
 const tasks: { task: ModelTask; name: string }[] = [
   { task: "resource_identification", name: "资源辨识" },
@@ -84,7 +84,7 @@ export function ModelVersionManager({ runs, snapshot }: { runs: TrainingProcessR
           </select></label>
           <div className="selected-version-summary"><strong>{selected || "等待服务返回版本"}</strong><span className={inUse ? "active" : "archived"}>{inUse ? "当前在用" : model?.lifecycle_status === "approved" ? "已批准" : "未启用"}</span></div>
           {model && <p className="archive-scope">模型文件：{model.artifact_name}</p>}
-          <div className="selected-version-kpis"><span><small>历史窗口</small><b>{model?.manifest ? `${model.manifest.required_history_minutes} 分钟` : "—"}</b></span><span><small>验证指标</small><b>{run?.metric_value == null ? "未提供" : `${run.metric_name} ${percentText(run.metric_value)}`}</b></span><span><small>制品校验</small><b>{model?.status === "ready" ? "已通过" : model ? "未通过" : "—"}</b></span></div>
+          <div className="selected-version-kpis"><span><small>历史窗口</small><b>{model?.manifest ? `${model.manifest.required_history_minutes} 分钟` : "—"}</b></span><span><small>验证指标</small><b>{run?.metric_value == null ? "未提供" : `${validationMetricName(run.metric_name)} ${validationMetricText(run.metric_name, run.metric_value)}`}</b></span><span><small>制品校验</small><b>{model?.status === "ready" ? "已通过" : model ? "未通过" : "—"}</b></span></div>
           {model?.reason && <p className="model-operation-message error">该版本不可切换：{model.reason}</p>}
           <div className="model-switch-actions">
             {!inUse && model?.lifecycle_status !== "approved" && <button disabled={blocked} onClick={() => void operate(`${task}:approve`, () => modelAdapter.approve(selected), `${name}所选版本已批准，可以切换。`)}>{pending === `${task}:approve` ? "批准中…" : "批准此版本"}</button>}
@@ -101,7 +101,7 @@ export function ModelVersionManager({ runs, snapshot }: { runs: TrainingProcessR
         {sortedRuns.map(run => {
           const isActive = !catalog.isError && data?.active[run.model_task] === run.model_version;
           const archive = completion(run);
-          return <div className={`version-row${isActive ? " is-active" : ""}`} key={run.run_id}><span>{tasks.find(item => item.task === run.model_task)?.name}</span><span className="archive-model-version" title={run.model_version}>{run.model_version}</span><span>{isActive ? <b className="archive-active-badge"><ShieldCheck aria-hidden="true" />当前生效</b> : archive.archiveLabel ?? "训练归档"}</span><span>{run.metric_value == null ? "—" : `${run.metric_name} ${percentText(run.metric_value)}`}</span><span>{archive.text}</span></div>;
+          return <div className={`version-row${isActive ? " is-active" : ""}`} key={run.run_id}><span>{tasks.find(item => item.task === run.model_task)?.name}</span><span className="archive-model-version" title={run.model_version}>{run.model_version}</span><span>{isActive ? <b className="archive-active-badge"><ShieldCheck aria-hidden="true" />当前生效</b> : archive.archiveLabel ?? "训练归档"}</span><span>{run.metric_value == null ? "—" : `${validationMetricName(run.metric_name)} ${validationMetricText(run.metric_name, run.metric_value)}`}</span><span>{archive.text}</span></div>;
         })}
         {!runs.length && <p className="model-operation-message">后台没有训练版本归档</p>}
       </div>

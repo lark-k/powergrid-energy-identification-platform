@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "release": "terminal_clean_20261201",
+  "sdk_version": "1.2.0",
+  "boosting_round": 350,
+  "dataset": "validation",
+  "timezone": "Asia/Shanghai",
+  "train_periods": [
+    {
+      "start_minute": "2026-09-20 13:05:00",
+      "last_minute": "2026-10-03 23:59:00",
+      "pv_minutes": 8256,
+      "energy_station_minutes": 8186
+    },
+    {
+      "start_minute": "2026-11-11 17:42:00",
+      "last_minute": "2026-11-23 23:59:00",
+      "pv_minutes": 11275,
+      "energy_station_minutes": 11299
+    }
+  ],
+  "validation_period": {
+    "start_minute": "2026-11-24 00:00:00",
+    "last_minute": "2026-11-27 23:59:00",
+    "pv_minutes": 4371,
+    "energy_station_minutes": 4387
+  },
+  "pv_separation": {
+    "all": {
+      "sample_count": 4371,
+      "mae_kw": 0.0492545144409,
+      "rmse_kw": 0.132029441114,
+      "wape_pct": 4.89974330127,
+      "mean_signed_error_kw": 0.00401120484412
+    },
+    "generating": {
+      "sample_count": 1919,
+      "mae_kw": 0.0943811017594,
+      "rmse_kw": 0.18591226756,
+      "wape_pct": 4.12403396003,
+      "mean_signed_error_kw": -0.0080949223148
+    },
+    "inactive_or_below_threshold": {
+      "sample_count": 2452,
+      "mae_kw": 0.0139372546268,
+      "rmse_kw": 0.0634360469605,
+      "wape_pct": 1566.07838774,
+      "mean_signed_error_kw": 0.0134857798922
+    }
+  },
+  "resource_recognition": {
+    "pv": {
+      "status": "available",
+      "sample_count": 4371,
+      "positive_count": 1919,
+      "threshold": 0.025,
+      "precision": 0.989102231448,
+      "recall": 0.993225638353,
+      "confusion_matrix": {
+        "tp": 1906,
+        "fp": 21,
+        "tn": 2431,
+        "fn": 13
+      },
+      "log_loss": 0.0397134887419,
+      "accuracy": 0.99222145962,
+      "f1": 0.991159646386,
+      "roc_auc": 0.999765800397,
+      "average_precision": 0.999699083189
+    },
+    "energy_station": {
+      "status": "available",
+      "sample_count": 4387,
+      "positive_count": 555,
+      "threshold": 0.27499999999999997,
+      "precision": 0.928819444444,
+      "recall": 0.963963963964,
+      "confusion_matrix": {
+        "tp": 535,
+        "fp": 41,
+        "tn": 3791,
+        "fn": 20
+      },
+      "log_loss": 0.034940047671,
+      "accuracy": 0.986095281514,
+      "f1": 0.946065428824,
+      "roc_auc": 0.99856589366,
+      "average_precision": 0.99024985324
+    },
+    "ev": {
+      "status": "unavailable",
+      "metrics": null,
+      "reason_zh": "当前版本缺少与总开关系及时间均已确认的充电桩运行标签。"
+    }
+  }
+}

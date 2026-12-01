@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { LifecycleOverlay } from "../features/executive/LifecycleOverlay";
@@ -43,4 +43,30 @@ it("training and validation follow exact active versions and never borrow anothe
   client.setQueryData(["model-versions"], { active: { ...active, pv_separation: "pv-without-archive" } });
   await waitFor(() => expect(screen.queryByTestId("curve")).not.toBeInTheDocument());
   expect(screen.getByText(/光伏功率分离：pv-without-archive · 该版本暂无训练归档/)).toBeInTheDocument();
+});
+
+it("shows ARMv7 replay metrics with their original units and switches curve series", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const version = "sgcc-pv-separation-e06fa19f5672";
+  const metrics = { sample_count: 4371, mae_kw: 0.0492545144409, rmse_kw: 0.132029441114,
+    wape_pct: 4.89974330127, mean_signed_error_kw: 0.00401120484412 };
+  vi.mocked(processAdapter.getTrainingRuns).mockResolvedValue([{
+    ...archive(version, true), window_size_minutes: 15, metric_name: "mae", metric_value: metrics.mae_kw,
+    source_record: JSON.stringify({ default_curve: "pv_separation.mae_kw", boosting_curves: {
+      "pv_separation.mae_kw": { unit: "kW", train: [0.435], validation: [0.565] },
+      "residual.weighted_mse_kw2": { unit: "kW²", train: [3.636], validation: [8.206] },
+    }, sdk_validation: { all: metrics, generating: metrics, inactive_or_below_threshold: metrics } }),
+  }]);
+  vi.mocked(processAdapter.getCollectionProcess).mockResolvedValue({} as never);
+  vi.mocked(modelAdapter.list).mockResolvedValue({ active: { pv_separation: version } } as never);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={client}><LifecycleOverlay stage="validation"
+    snapshot={{ station_id: "A01" } as StationSnapshot} reducedMotion onStageChange={vi.fn()} onClose={vi.fn()} /></QueryClientProvider>);
+  expect(await screen.findByText("0.0493 kW")).toBeInTheDocument();
+  expect(screen.getByRole("table", { name: "ARMv7 光伏分离验证指标" })).toHaveTextContent("4.90%");
+  const selector = screen.getByRole("combobox", { name: "光伏功率分离曲线指标" });
+  expect(screen.getByTestId("curve")).toHaveTextContent("0.565");
+  fireEvent.change(selector, { target: { value: "residual.weighted_mse_kw2" } });
+  expect(screen.getByTestId("curve")).toHaveTextContent("8.206");
+  expect(screen.getByTestId("curve")).toHaveTextContent("kW²");
 });

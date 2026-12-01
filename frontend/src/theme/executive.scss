@@ -312,5 +312,7 @@ button { color: inherit; }
 .model-archive-context { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 10px 16px; color: #b5cad6; font-size: 13px; }
 .archive-scope, .archive-version { color: #9cb5c5; font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
 .evaluation-metrics { overflow-x: auto; font-size: 12px; margin-top: 12px; }
+.validation-cards > article { min-width: 0; }
+.boosting-curve-picker { max-width: 360px; margin: 10px 8px 4px; }
 .evaluation-metrics table { width: 100%; border-collapse: collapse; }
 .evaluation-metrics th, .evaluation-metrics td { padding: 7px 8px; text-align: left; border-bottom: 1px solid rgba(121,182,208,.15); white-space: nowrap; }

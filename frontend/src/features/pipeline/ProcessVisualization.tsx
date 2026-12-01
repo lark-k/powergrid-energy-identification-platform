@@ -28,7 +28,7 @@ import type {
   StationSnapshot,
   TrainingProcessRun,
 } from "../../types/domain";
-import { percentText } from "../../utils/format";
+import { percentText, validationMetricName, validationMetricText } from "../../utils/format";
 
 export type VisualizedStage = "collection" | "training";
 
@@ -54,7 +54,7 @@ const axisLabel = {
 
 const trainingTaskText = (task: TrainingProcessRun["model_task"]) => task === "pv_separation" ? "光伏功率分离" : "能源特征辨识";
 const trainingTaskShortText = (task: TrainingProcessRun["model_task"]) => task === "pv_separation" ? "光伏分离" : "特征辨识";
-const metricText = (name: string) => name === "activity_f1" ? "光伏活动 F1" : name === "macro_f1" ? "验证 Macro F1" : "最终验证指标";
+const metricText = (name: string) => name === "activity_f1" ? "光伏活动 F1" : name === "macro_f1" ? "验证 Macro F1" : validationMetricName(name);
 
 const stepStateText: Record<ProcessStepStatus, string> = {
   waiting: "等待中",
@@ -293,7 +293,8 @@ function TrainingView({
     };
   }, [displayedEpochs, run.validation_series_name]);
 
-  const metricValue = run.metric_value ?? run.validation_score ?? 0;
+  const metricValue = run.metric_value ?? run.validation_score;
+  const formattedMetric = validationMetricText(run.metric_name, metricValue);
   const bestValidationLoss = displayedEpochs.reduce<number | null>((best, epoch) => {
     if (epoch.validation_loss == null) return best;
     return best == null ? epoch.validation_loss : Math.min(best, epoch.validation_loss);
@@ -315,7 +316,7 @@ function TrainingView({
         <div><span>当前训练轮次</span><strong>{String(currentEpoch?.epoch ?? 0).padStart(2, "0")}<small> / {run.epochs.length} EPOCH</small></strong></div>
         <div><span>当前训练损失</span><strong>{currentEpoch?.training_loss.toFixed(3) ?? "--"}<small> LOSS</small></strong></div>
         <div><span>有效训练样本</span><strong>{run.sample_count == null ? "未提供" : `${run.sample_count.toLocaleString()} 条`}</strong></div>
-        <div className="accent"><span>{metricText(run.metric_name)}</span><strong>{percentText(metricValue)}</strong></div>
+        <div className="accent"><span>{metricText(run.metric_name)}</span><strong>{formattedMetric}</strong></div>
       </div>
       <ProcessSteps mode="training" steps={replaySteps} />
       <div className="training-detail-grid">
@@ -351,8 +352,8 @@ function TrainingView({
           <section className="process-panel release-panel">
             <header><span><CloudArrowUp weight="duotone" />模型发布评估</span><small>RELEASE GATE</small></header>
             <div className="release-score">
-              <span><i style={{ "--score": `${metricValue * 100}%` } as CSSProperties} /></span>
-              <strong>{percentText(metricValue)}<small>{metricText(run.metric_name)}</small></strong>
+              {run.metric_name !== "mae" && metricValue != null && <span><i style={{ "--score": `${metricValue * 100}%` } as CSSProperties} /></span>}
+              <strong>{formattedMetric}<small>{metricText(run.metric_name)}</small></strong>
             </div>
             <div className="release-checks">
               {run.release_checks.map((check) => (

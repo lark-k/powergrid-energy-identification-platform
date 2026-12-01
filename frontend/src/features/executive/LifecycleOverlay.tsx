@@ -22,8 +22,9 @@ import {
 import { EChart } from "../../components/charts/EChart";
 import { processAdapter } from "../../services/processAdapter";
 import type { CollectionProcessTelemetry, StationSnapshot, TrainingProcessRun } from "../../types/domain";
-import { dateTimeText, percentText } from "../../utils/format";
+import { dateTimeText, percentText, validationMetricName, validationMetricText } from "../../utils/format";
 import { ModelVersionManager } from "./ModelVersionManager";
+import { Armv7Evaluation, boostingCurveName, trainingSampleText, type BoostingCurve } from "./Armv7Evaluation";
 import { modelAdapter } from "../../services/modelAdapter";
 import { SYSTEM_CONFIG } from "../../config/system";
 import { SignalMiniChart } from "./SignalMiniChart";
@@ -48,7 +49,6 @@ const stageMeta = {
 
 const taskName = (task: TrainingProcessRun["model_task"]) => task === "pv_separation" ? "光伏功率分离" : "资源辨识";
 const sourceLabel = (source: string | undefined) => source === "rest-api" ? "REST API · 真实业务记录" : source === "sse" ? "SSE · 实时业务流" : "显式演示数据";
-const metricName = (name: string) => ({ macro_f1: "Macro F1", activity_f1: "活动 F1", mae: "MAE（kW）" }[name] ?? name);
 
 const parseSource = (run: TrainingProcessRun) => {
   if (!run.source_record) return {} as Record<string, unknown>;
@@ -271,7 +271,7 @@ function TrainingPage({ runs, loading, reducedMotion }: { runs: TrainingProcessR
         return <article key={run.run_id}>
           <header><span>{taskName(run.model_task)}</span><em>{run.status === "completed" ? "已完成" : run.status}</em></header>
           <b>{run.model_version}</b>
-          <div className="run-kpis"><span><small>输入形状</small><strong>{run.window_size_minutes} × {Number(source.input_channels ?? (run.model_task === "pv_separation" ? 7 : 4))}</strong></span><span><small>训练样本</small><strong>{run.sample_count?.toLocaleString() ?? "未提供"}</strong></span><span><small>{metricName(run.metric_name)}</small><strong>{run.metric_value == null ? "—" : percentText(run.metric_value)}</strong></span></div>
+          <div className="run-kpis"><span><small>输入形状</small><strong>{run.window_size_minutes} × {Number(source.input_channels ?? (run.model_task === "pv_separation" ? 7 : 4))}</strong></span><span><small>训练样本</small><strong>{trainingSampleText(run, source)}</strong></span><span><small>{validationMetricName(run.metric_name)}</small><strong>{validationMetricText(run.metric_name, run.metric_value)}</strong></span></div>
           {!!source.evaluation_scope && <p className="archive-scope">{String(source.evaluation_scope)}</p>}
           {source.selected_seed != null && <p className="archive-scope">Seed {String(source.selected_seed)} · 最佳第 {String(source.best_epoch)} 轮 · 耗时 {Number(source.training_seconds).toFixed(2)} 秒{Number(source.auxiliary_sample_count) > 0 ? ` · 辅助预训练 ${Number(source.auxiliary_sample_count).toLocaleString()} 条 / 3 轮（下图为主训练）` : ""}</p>}
           <footer><span>模型：{String(source.model_name ?? "后台未记录")}</span><span>参数：{typeof source.parameters === "number" ? source.parameters.toLocaleString() : "—"}</span><span>{source.completion_time_source === "supplier_delivery_date" ? `交付：${String(source.completion_date)}（训练完成时间未记录）` : `完成：${source.completion_time_source === "user_assigned_date" ? `${String(source.completion_date)}（手动指定）` : run.completed_at ? dateTimeText(run.completed_at) : run.status === "completed" ? "未记录" : "进行中"}`}</span></footer>
@@ -333,14 +333,17 @@ function ValidationPage({ runs, loading, reducedMotion, approvedVersions }: { ru
   return <div className="validation-page lifecycle-page">
     <section className="lifecycle-panel validation-summary">
       <PanelTitle icon={ShieldCheck} title="验证数据与发布结论" meta="VALIDATION DATASET" />
-      <div className="validation-cards">{runs.length ? runs.map((run) => <article key={run.run_id}>
+      <div className="validation-cards">{runs.length ? runs.map((run) => {
+        const source = parseSource(run);
+        return <article key={run.run_id}>
         <header><span>{taskName(run.model_task)}</span><em className={run.release_checks.every((check) => check.status === "passed") ? "passed" : "pending"}>{run.release_checks.every((check) => check.status === "passed") ? "归档检查通过" : "仍有待验证项"}</em></header>
         <p className="archive-version">{run.model_version}</p>
-        <div className="validation-score"><SealCheck weight="duotone" /><span><small>{metricName(run.metric_name)}</small><b>{run.metric_value == null ? "后台未记录" : percentText(run.metric_value)}</b></span></div>
-        <dl><div><dt>验证序列</dt><dd>{run.validation_series_name}</dd></div><div><dt>因果窗口</dt><dd>{run.window_size_minutes} 分钟</dd></div><div><dt>数据时间范围</dt><dd>{run.dataset_window_days == null ? "未提供" : `${run.dataset_window_days} 天`}</dd></div><div><dt>训练样本</dt><dd>{run.sample_count == null ? "未提供" : `${run.sample_count.toLocaleString()} 条`}</dd></div></dl>
-        <p>{String(parseSource(run).evaluation_scope ?? "验证集与训练集独立切分；具体数量以后台真实训练归档为准。")}</p>
+        <div className="validation-score"><SealCheck weight="duotone" /><span><small>{validationMetricName(run.metric_name)}</small><b>{validationMetricText(run.metric_name, run.metric_value)}</b></span></div>
+        <dl><div><dt>验证序列</dt><dd>{run.validation_series_name}</dd></div><div><dt>因果窗口</dt><dd>{run.window_size_minutes} 分钟</dd></div><div><dt>{source.validation_period ? "验证轮次" : "数据时间范围"}</dt><dd>{source.validation_period ? `第 ${Number(source.boosting_round)} 轮` : run.dataset_window_days == null ? "未提供" : `${run.dataset_window_days} 天`}</dd></div><div><dt>训练样本</dt><dd>{trainingSampleText(run, source)}</dd></div></dl>
+        <p>{String(source.evaluation_scope ?? "验证集与训练集独立切分；具体数量以后台真实训练归档为准。")}</p>
         <EvaluationMetrics run={run} />
-      </article>) : <EmptyState text="没有可验证的真实训练运行" />}</div>
+      </article>;
+      }) : <EmptyState text="没有可验证的真实训练运行" />}</div>
     </section>
     <section className="lifecycle-panel release-gates">
       <PanelTitle icon={SealCheck} title="模型发布门禁" meta="RELEASE GATE" />
@@ -394,6 +397,7 @@ function ManagementPage({ runs, snapshot }: { runs: TrainingProcessRun[]; snapsh
 
 function EvaluationMetrics({ run }: { run: TrainingProcessRun }) {
   const source = parseSource(run);
+  if (source.sdk_validation) return <Armv7Evaluation task={run.model_task} data={source.sdk_validation} />;
   const rows = source.evaluation_metrics as Record<string, string | number | null>[] | undefined;
   if (!Array.isArray(rows)) return null;
   const resource = run.model_task === "resource_identification";
@@ -403,19 +407,32 @@ function EvaluationMetrics({ run }: { run: TrainingProcessRun }) {
 }
 
 function TrainingCurve({ run, validationOnly = false }: { run: TrainingProcessRun; validationOnly?: boolean }) {
+  const source = useMemo(() => parseSource(run), [run]);
+  const curves = source.boosting_curves as Record<string, BoostingCurve> | undefined;
+  const [selectedCurve, setSelectedCurve] = useState("");
+  const curveKey = selectedCurve || String(source.default_curve ?? "");
+  const curve = curves?.[curveKey];
   const option = useMemo<EChartsOption>(() => ({
     animationDuration: 800,
     grid: { left: 46, right: 18, top: 32, bottom: 30 },
     legend: { top: 0, right: 8, textStyle: { color: "#91afc0", fontSize: 13 } },
     tooltip: { trigger: "axis", backgroundColor: "rgba(4,17,34,.96)", borderColor: "rgba(174,116,255,.55)", textStyle: { color: "#eefaff" } },
     xAxis: { type: "category", data: run.epochs.map((epoch) => epoch.epoch), axisLabel: { color: "#789aab", fontSize: 12 }, axisLine: { lineStyle: { color: "rgba(121,171,198,.26)" } } },
-    yAxis: { type: "value", scale: true, axisLabel: { color: "#789aab", fontSize: 12 }, splitLine: { lineStyle: { color: "rgba(121,171,198,.12)" } } },
+    yAxis: { type: "value", name: curve?.unit === "kW^2" ? "kW²" : curve?.unit || undefined, scale: true, axisLabel: { color: "#789aab", fontSize: 12 }, splitLine: { lineStyle: { color: "rgba(121,171,198,.12)" } } },
     series: [
-      ...(!validationOnly ? [{ name: "训练损失", type: "line" as const, showSymbol: false, smooth: true, data: run.epochs.map((epoch) => epoch.training_loss), lineStyle: { color: "#70dfff", width: 2 } }] : []),
-      { name: run.validation_series_name, type: "line" as const, showSymbol: false, smooth: true, data: run.epochs.map((epoch) => epoch.validation_loss ?? epoch.validation_score), lineStyle: { color: "#c17cff", width: 2 } },
+      ...(!validationOnly ? [{ name: curve ? "训练集" : "训练损失", type: "line" as const, showSymbol: false, smooth: !curve, data: curve?.train ?? run.epochs.map((epoch) => epoch.training_loss), lineStyle: { color: "#70dfff", width: 2 } }] : []),
+      { name: curve ? "验证集" : run.validation_series_name, type: "line" as const, showSymbol: false, smooth: !curve, data: curve?.validation ?? run.epochs.map((epoch) => epoch.validation_loss ?? epoch.validation_score), lineStyle: { color: "#c17cff", width: 2 } },
     ],
-  }), [run, validationOnly]);
-  return <article className="training-curve"><header><b>{taskName(run.model_task)}</b><small>{run.epochs.length} 个真实 Epoch</small></header><p className="archive-version">{run.model_version}</p>{run.epochs.length ? <EChart option={option} className="curve-chart" ariaLabel={`${taskName(run.model_task)}训练验证曲线`} /> : <EmptyState text="该版本没有逐轮训练日志" />}</article>;
+  }), [run, curve, validationOnly]);
+  return <article className="training-curve">
+    <header><b>{taskName(run.model_task)}</b><small>{run.epochs.length}{curves ? " 轮提升迭代 · 冻结模型复算" : " 个真实 Epoch"}</small></header>
+    <p className="archive-version">{run.model_version}</p>
+    {curves && <label className="model-version-picker boosting-curve-picker"><span>曲线指标</span><select
+      aria-label={`${taskName(run.model_task)}曲线指标`} value={curveKey} onChange={(event) => setSelectedCurve(event.target.value)}>
+      {Object.keys(curves).map((key) => <option value={key} key={key}>{boostingCurveName(key)}</option>)}
+    </select></label>}
+    {run.epochs.length ? <EChart option={option} className="curve-chart" ariaLabel={`${taskName(run.model_task)}训练验证曲线`} /> : <EmptyState text="该版本没有逐轮训练日志" />}
+  </article>;
 }
 
 function Feature({ name, meaning, field }: { name: string; meaning: string; field: string }) {

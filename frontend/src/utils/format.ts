@@ -15,3 +15,12 @@ export const powerText = (value: number | null | undefined) => {
   return value.toLocaleString("zh-CN", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 };
 export const percentText = (value: number, digits = 1) => `${(value * 100).toFixed(digits)}%`;
+
+export const validationMetricName = (name: string) => ({
+  macro_f1: "Macro F1", activity_f1: "活动 F1", pv_f1: "光伏辨识 F1", mae: "MAE（kW）", validation_score: "验证得分",
+}[name] ?? name);
+
+export const validationMetricText = (name: string, value: number | null | undefined) => {
+  if (value == null || !Number.isFinite(value)) return "未提供";
+  return name === "mae" ? `${value.toFixed(4)} kW` : percentText(value, name === "pv_f1" ? 2 : 1);
+};
