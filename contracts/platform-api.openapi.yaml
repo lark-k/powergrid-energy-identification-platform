@@ -721,10 +721,10 @@ components:
         status: { type: string, enum: [queued, running, completed, failed] }
         model_version: { type: string }
         model_task: { type: string, enum: [resource_identification, pv_separation] }
-        dataset_window_days: { type: integer, minimum: 0 }
+        dataset_window_days: { type: [integer, 'null'], minimum: 0 }
         window_size_minutes: { type: integer, minimum: 1 }
-        sample_count: { type: integer, minimum: 0 }
-        started_at: { type: string, format: date-time }
+        sample_count: { type: [integer, 'null'], minimum: 0 }
+        started_at: { type: [string, 'null'], format: date-time }
         completed_at: { type: [string, 'null'], format: date-time }
         validation_score: { type: [number, 'null'], minimum: 0, maximum: 1 }
         metric_name: { type: string }

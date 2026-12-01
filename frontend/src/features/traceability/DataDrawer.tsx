@@ -26,7 +26,7 @@ export function DataDrawer({ snapshot }: { snapshot: StationSnapshot }) {
       data: snapshot.corrections.map((row) => ({ id: row.correction_id, batch: row.batch_id, period: `${timeText(row.period_start)}–${timeText(row.period_end)}`, before: powerText(row.before_kw), reference: powerText(row.reference_kw), after: powerText(row.after_kw), delta: powerText(row.correction_kw), confidence: percentText(row.confidence) })),
     };
     return {
-      columns: [column("event_time", "event", 170), column("总功率", "total", 100), column("初始光伏", "initial", 100), column("活动概率", "activity", 100), column("输入质量", "quality", 170), column("校正光伏", "corrected", 100), column("校正量", "delta", 90), column("结果状态", "status", 120), column("反馈状态", "feedback", 100), column("批次", "batch", 180)],
+      columns: [column("event_time", "event", 170), column("总功率", "total", 100), column("分离光伏", "initial", 100), column("活动概率", "activity", 100), column("输入质量", "quality", 170), column("校正光伏", "corrected", 100), column("校正量", "delta", 90), column("结果状态", "status", 120), column("反馈状态", "feedback", 100), column("批次", "batch", 180)],
       data: snapshot.separation_results.map((row) => ({ event: dateTimeText(row.event_time), total: powerText(row.total_power_kw), initial: powerText(row.initial_pv_kw), activity: row.pv_activity_probability == null ? "—" : percentText(row.pv_activity_probability), quality: separationQualityText(row), corrected: powerText(row.corrected_pv_kw), delta: powerText(row.correction_kw), status: row.result_status, feedback: row.feedback_status, batch: row.batch_id ?? "—" })),
     };
   }, [drawerTab, snapshot]);

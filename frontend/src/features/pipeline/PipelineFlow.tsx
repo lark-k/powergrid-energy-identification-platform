@@ -59,7 +59,9 @@ export function PipelineFlow({ snapshot }: { snapshot: StationSnapshot }) {
         icon: Brain,
         metric: training?.model_version ?? "--",
         meta: training ? `验证得分 ${percentText(training.validation_score)}` : "未伪造训练指标",
-        detail: training ? `${training.dataset_window_days} 天训练窗口 · ${training.sample_count.toLocaleString()} 条样本 · 完成于 ${dateTimeText(training.completed_at)}` : "后台没有真实 training_run / training_epoch 记录",
+        detail: training?.sample_count != null && training.dataset_window_days != null
+          ? `${training.dataset_window_days} 天训练窗口 · ${training.sample_count.toLocaleString()} 条样本 · ${training.completed_at ? `完成于 ${dateTimeText(training.completed_at)}` : "完成时间未记录"}`
+          : "后台未提供训练样本记录",
       },
       {
         id: "inference" as const,
@@ -70,7 +72,7 @@ export function PipelineFlow({ snapshot }: { snapshot: StationSnapshot }) {
         icon: Cpu,
         metric: snapshot.model_health.last_inference_ms == null ? "—" : `${snapshot.model_health.last_inference_ms.toFixed(2)} ms`,
         meta: snapshot.model_health.separation_version ?? "模型已就绪，等待推理",
-        detail: `最新推理 ${timeText(snapshot.model_health.last_inference_time)} · 输出辨识标签、初始光伏与剩余负荷`,
+        detail: `最新推理 ${timeText(snapshot.model_health.last_inference_time)} · 输出辨识标签、分离光伏与剩余负荷`,
       },
       {
         id: "result" as const,

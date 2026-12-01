@@ -1,0 +1,42 @@
+{
+  "sdk": "1.2.0",
+  "abi_version": 1,
+  "release": "terminal_clean_20261201",
+  "trained_meter": "202601230004",
+  "thresholds": [
+    0.025,
+    0.27499999999999997
+  ],
+  "models": {
+    "direct": {
+      "file": "model/direct.bin",
+      "sha256": "68bf2d51628ed01db69d0652130cb3ab410629f271fc7ca93c3525636bb78efb",
+      "source_sha256": "f982c8cfd4f57e9214166020295d7da4f7590548181db4fb46f6ed36e444f32f",
+      "trees": 350,
+      "objective": "regression_l1"
+    },
+    "residual": {
+      "file": "model/residual.bin",
+      "sha256": "4d7cb3eaa0a1db5d8923355142be21eae034ac62c863ba87c8bae8de9fd18a44",
+      "source_sha256": "ab05680db04fcef47e920310257cef534abd2a10dbc1c02f78c9e85fb887d353",
+      "trees": 350,
+      "objective": "regression"
+    },
+    "id_pv": {
+      "file": "model/id_pv.bin",
+      "sha256": "f3bdaf4ce28cd2a88d698ca6093e86558dd26d734a154323cd32e5147d73a9a3",
+      "source_sha256": "de68f5b7469a86f3a0676a6868f932ebea4ddef6bed408a30aeb680314630889",
+      "trees": 350,
+      "objective": "binary sigmoid:1"
+    },
+    "id_ess": {
+      "file": "model/id_ess.bin",
+      "sha256": "4c586847246af4983688372f25f061a3b5509b2898e0972eb3ea89e0de8dd6a3",
+      "source_sha256": "5d76b548d4460898f9dcdb7c468a4046b5fb48b47b0edd2eb1aac37a1c387461",
+      "trees": 350,
+      "objective": "binary sigmoid:1"
+    }
+  },
+  "feature_config_sha256": "e02333cbbedc82cce3634366c7461b78e129bb11bb83df61bc1213d9445db440",
+  "ev_state": "unknown"
+}

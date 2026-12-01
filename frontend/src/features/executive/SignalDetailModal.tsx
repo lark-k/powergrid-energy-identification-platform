@@ -8,7 +8,7 @@ import type { SignalPoint } from "./SignalMiniChart";
 import { signalColors, signalSeries } from "./signalAppearance";
 
 export interface SignalDetailSpec {
-  title: "总开有功" | "初始光伏" | "矫正后光伏" | "分站反馈";
+  title: "总开有功" | "分离光伏" | "矫正后光伏" | "分站反馈";
   tone: "cyan" | "green" | "violet" | "amber";
   data: SignalPoint[];
   conclusion: string;
@@ -24,8 +24,8 @@ interface SignalDetailModalProps {
 
 const processMap = {
   "总开有功": ["总开计量采集", "分钟质量检查", "因果窗口输入"],
-  "初始光伏": ["功率分离推理", "初始结果生成", "等待反馈锚点"],
-  "矫正后光伏": ["初始光伏结果", "分站反馈对齐", "反馈校正输出"],
+  "分离光伏": ["功率分离推理", "初始结果生成", "等待反馈锚点"],
+  "矫正后光伏": ["分离光伏结果", "分站反馈对齐", "反馈校正输出"],
   "分站反馈": ["分站异步上送", "event_time 对齐", "校正锚点入库"],
 } as const;
 

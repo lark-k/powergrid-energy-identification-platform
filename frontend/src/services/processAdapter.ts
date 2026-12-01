@@ -63,7 +63,7 @@ export const collectionProcessFromSnapshot = (snapshot: StationSnapshot): Collec
 };
 
 export const trainingProcessFromSnapshot = (snapshot: StationSnapshot): TrainingProcessRun => {
-  if (!snapshot.training) throw new Error("Mock snapshot must contain a training summary");
+  if (!snapshot.training?.completed_at) throw new Error("Mock snapshot must contain a completed training summary");
   const completedAt = new Date(snapshot.training.completed_at);
   const startedAt = new Date(completedAt.getTime() - 28 * 60_000);
   const target = snapshot.training.validation_score;

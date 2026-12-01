@@ -24,5 +24,5 @@ export function CorrectionDeltaChart({ snapshot, range }: { snapshot: StationSna
         markLine: { silent: true, symbol: "none", label: { show: false }, lineStyle: { color: "rgba(119,179,210,.2)" }, data: [{ yAxis: 0 }] } }],
     };
   }, [snapshot, range]);
-  return <EChart key={range} option={option} className="correction-chart" ariaLabel="初始光伏与校正后光伏差值曲线" />;
+  return <EChart key={range} option={option} className="correction-chart" ariaLabel="分离光伏与校正后光伏差值曲线" />;
 }

@@ -54,6 +54,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     else:
         metrics.gauge("model_service_ready", 1)
     yield
+    if app.state.coordinator is not None:
+        app.state.coordinator.close()
     app.state.coordinator = None
 
 

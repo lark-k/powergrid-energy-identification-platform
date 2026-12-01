@@ -10,7 +10,7 @@ export function MetricStrip({ snapshot }: { snapshot: StationSnapshot }) {
   const score = (kind: "energy_station" | "charger") => recognition[kind]?.score == null ? "--" : recognition[kind].score.toFixed(3);
   const metrics = [
     { label: "台区总开有功", value: latestMinute ? powerText(latestMinute.active_power_kw) : "--", unit: latestMinute ? "kW" : "", tone: "white", icon: Gauge },
-    { label: "初始光伏功率", value: latest ? powerText(latest.initial_pv_kw) : "--", unit: latest ? "kW" : "", tone: "blue", icon: ChartLineUp },
+    { label: "分离光伏功率", value: latest ? powerText(latest.initial_pv_kw) : "--", unit: latest ? "kW" : "", tone: "blue", icon: ChartLineUp },
     { label: "最近校正光伏", value: lastCorrected ? powerText(lastCorrected.corrected_pv_kw) : "--", unit: lastCorrected ? "kW" : "", tone: "green", icon: SolarPanel },
     { label: "能源站辨识分数", value: score("energy_station"), unit: "", tone: "cyan", icon: BatteryCharging },
     { label: "充电桩辨识分数", value: score("charger"), unit: "", tone: "green", icon: Lightning },

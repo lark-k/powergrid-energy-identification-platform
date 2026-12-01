@@ -1,3 +1,22 @@
+FROM python:3.13.6-slim AS armv7-runtime
+ARG DEBIAN_MIRROR=https://deb.debian.org
+RUN sed -i "s|http://deb.debian.org|${DEBIAN_MIRROR}|g" /etc/apt/sources.list.d/debian.sources && \
+    apt-get update --error-on=any && apt-get install -y --no-install-recommends \
+    gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user-static \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /sdk
+COPY model-service/artifacts/armv7-v1.2.0 ./
+COPY model-service/native/armv7_bridge.c ./
+RUN sha256sum -c SHA256SUMS && \
+    arm-linux-gnueabihf-gcc -std=c11 -O2 -Wall -Wextra -Werror -Iinclude \
+      armv7_bridge.c -Llib -lsgcc_algorithm -o sgcc_bridge && \
+    qemu-arm-static -cpu cortex-a7 /usr/arm-linux-gnueabihf/lib/ld-linux-armhf.so.3 \
+      --library-path /usr/arm-linux-gnueabihf/lib ./validation/sgcc_validate_armv7 && \
+    mkdir -p /opt/sgcc-armv7 && \
+    cp -L /usr/arm-linux-gnueabihf/lib/ld-linux-armhf.so.3 \
+      /usr/arm-linux-gnueabihf/lib/libc.so.6 /usr/arm-linux-gnueabihf/lib/libm.so.6 \
+      /usr/bin/qemu-arm-static sgcc_bridge /opt/sgcc-armv7/
+
 FROM python:3.13.6-slim AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN groupadd --system --gid 10001 model && useradd --system --uid 10001 --gid model --home /app model
@@ -6,6 +25,7 @@ COPY model-service/requirements.txt ./requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY model-service/app ./app
 COPY model-service/artifacts ./artifacts
+COPY --from=armv7-runtime /opt/sgcc-armv7 /opt/sgcc-armv7
 RUN mkdir -p /opt/sgcc/energy_device_detection/outputs /opt/sgcc/energy_device_detection/pv_outputs
 COPY SGCC-project/energy_device_detection/data_pipeline.py /opt/sgcc/energy_device_detection/
 COPY SGCC-project/energy_device_detection/models.py /opt/sgcc/energy_device_detection/

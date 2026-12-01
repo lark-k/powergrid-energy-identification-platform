@@ -1,0 +1,2 @@
+# Preserve byte-for-byte checksums in the vendor SDK.
+model-service/artifacts/armv7-v1.2.0/** -text

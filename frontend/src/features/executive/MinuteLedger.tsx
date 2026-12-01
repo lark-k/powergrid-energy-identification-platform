@@ -85,7 +85,7 @@ export function MinuteLedger({ snapshot, selection, selected, onSelect }: Minute
   const feedback = detail ? feedbackValue(detail) : null;
   const detailRows: Array<[string, string]> = detail ? [
     ["总开有功", minute || result ? `${powerText(minute?.active_power_kw ?? result?.total_power_kw)} kW` : "缺测"],
-    ["初始光伏", result ? `${powerText(result.initial_pv_kw)} kW` : "未生成"],
+    ["分离光伏", result ? `${powerText(result.initial_pv_kw)} kW` : "未生成"],
     ["矫正后光伏", result?.corrected_pv_kw == null ? "未生成或等待校正" : `${powerText(result.corrected_pv_kw)} kW`],
     ["分站反馈", feedback == null ? "尚未到达" : `${powerText(feedback)} kW`],
     ["A / B / C 三相", minute?.phase_a_power_kw == null ? "缺测" : `${powerText(minute.phase_a_power_kw)} / ${powerText(minute.phase_b_power_kw)} / ${powerText(minute.phase_c_power_kw)} kW`],
@@ -109,7 +109,7 @@ export function MinuteLedger({ snapshot, selection, selected, onSelect }: Minute
     <div className="ledger-layout">
       <div className="ledger-table" role="table" aria-label="分钟结果记录">
         <div className="ledger-head" role="row">
-          <span>时刻</span><span className="ledger-metric cyan"><Circle weight="fill" />总开有功</span><span className="ledger-metric green"><Circle weight="fill" />初始光伏</span><span className="ledger-metric violet"><Circle weight="fill" />矫正后光伏</span><span className="ledger-metric amber"><Circle weight="fill" />分站反馈</span><span>状态</span><span>模型版本</span>
+          <span>时刻</span><span className="ledger-metric cyan"><Circle weight="fill" />总开有功</span><span className="ledger-metric green"><Circle weight="fill" />分离光伏</span><span className="ledger-metric violet"><Circle weight="fill" />矫正后光伏</span><span className="ledger-metric amber"><Circle weight="fill" />分站反馈</span><span>状态</span><span>模型版本</span>
         </div>
         <div className="ledger-scroll">
           {rows.length ? rows.map((row) => <button

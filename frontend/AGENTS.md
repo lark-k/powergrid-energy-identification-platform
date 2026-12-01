@@ -10,6 +10,8 @@ Build app UI in `src/`. Keep `.openai/hosting.json`, `worker/index.js`, `scripts
 
 ## Project-specific design decisions
 
+- Label the uncorrected PV separation result “分离光伏” in user-facing UI.
+
 - For minute-level display alerts, show a model input quality alarm only when main-switch data is missing for at least 30 consecutive minutes within the 240-minute PV window. Keep isolated/short gaps visible as detail without the alarm badge; a minute with no main-switch measurement remains explicitly marked missing. Preserve the raw model quality status in the API for diagnostics.
 
 - In model application management, emphasize the actual active archive rows with a green edge, tinted background and explicit status badge. Show completion dates (YYYY-MM-DD) in version options and sort both options and archives newest first by recorded completion time; missing dates go last and must not use artifact modification times as training dates.

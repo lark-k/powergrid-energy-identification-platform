@@ -290,7 +290,11 @@ public class SnapshotService {
                         releaseCheck("threshold", "识别阈值标定")));
         try {
             Map<String, Object> source = objectMapper.readValue(String.valueOf(run.get("source_record")), new TypeReference<>() {});
-            if ("imported_formal_v1".equals(source.get("archive_kind"))) {
+            if ("imported_armv7_sdk".equals(source.get("archive_kind"))) {
+                run.put("steps", List.of());
+                run.put("release_checks", List.of(
+                        Map.of("check_id", "field_accuracy", "name", "真实现场精度验收", "status", "pending")));
+            } else if ("imported_formal_v1".equals(source.get("archive_kind"))) {
                 run.put("release_checks", List.of(releaseCheck("digest", "发布权重摘要核对"),
                         releaseCheck("causality", "输出因果性检查（训练归档）"),
                         releaseCheck("gap", "午夜缺口恢复检查（训练归档）"),

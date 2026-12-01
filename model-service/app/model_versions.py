@@ -12,7 +12,8 @@ from threading import RLock
 import torch
 
 from .config import Settings
-from .runner import CurrentSgccModelRunner, InferenceCoordinator, ModelContractError
+from .armv7_runner import Armv7Bundle, Armv7ModelRunner
+from .runner import InferenceCoordinator, ModelContractError
 from .schemas import ModelTask
 from .formal_runner import load_runner, artifact_digest
 
@@ -32,6 +33,7 @@ class ModelVersions:
         self._entries: dict[str, dict] = {}
         self._previous: dict[str, str | None] = {task.value: None for task in ModelTask}
         self._refresh()
+        self._armv7 = self._register_armv7()
         for runner in (self._current.recognition, self._current.separation):
             self._require_runner(runner.task, runner.model_version)
         path = settings.active_state_path
@@ -43,6 +45,35 @@ class ModelVersions:
                 restored = self._with_runner(restored, task, self._require_runner(task, version))
             self._current = restored
             self._previous.update(state.get("previous", {}))
+
+    def _register_armv7(self) -> Armv7Bundle | None:
+        root = Path(__file__).resolve().parents[1] / "artifacts" / "armv7-v1.2.0"
+        inventory = root / "SHA256SUMS"
+        if not inventory.is_file():
+            return None
+        digest = hashlib.sha256(inventory.read_bytes()).hexdigest()
+        bundle = None
+        reason = None
+        try:
+            runtime = Path(os.getenv("MODEL_ARMV7_RUNTIME_DIR", "/opt/sgcc-armv7"))
+            bundle = Armv7Bundle(root, runtime, digest, self.settings.inference_timeout_seconds)
+        except Exception as exc:
+            reason = str(exc)
+        for task, prefix in ((ModelTask.RESOURCE_IDENTIFICATION, "sgcc-identification"),
+                             (ModelTask.PV_SEPARATION, "sgcc-pv-separation")):
+            version = f"{prefix}-{digest[:12]}"
+            entry = dict(task=task.value, model_version=version, artifact_sha256=digest,
+                         artifact_name=root.name, status="incompatible", reason=reason, manifest=None)
+            if bundle is not None:
+                runner = Armv7ModelRunner(task, version, bundle)
+                entry.update(status="ready", manifest=runner.manifest().model_dump(mode="json"))
+                self._runners[version] = runner
+            self._entries[version] = entry
+        return bundle
+
+    def close(self):
+        if self._armv7 is not None:
+            self._armv7.close()
 
     def _refresh(self):
         base = self.settings.sgcc_project_dir / "energy_device_detection"
@@ -101,10 +132,12 @@ class ModelVersions:
             self._entries[version] = entry
         # Loaded versions stay available for rollback even if their source file was removed.
         for version, runner in self._runners.items():
-            self._entries.setdefault(version, dict(
+            if version in self._entries:
+                continue
+            self._entries[version] = dict(
                 task=runner.task.value, model_version=version, artifact_sha256=runner.artifact_sha256,
                 artifact_name=runner.checkpoint_path.name, status="ready", reason=None,
-                manifest=runner.manifest().model_dump(mode="json")))
+                manifest=runner.manifest().model_dump(mode="json"))
 
     def catalog(self):
         with self._lock:
@@ -132,7 +165,8 @@ class ModelVersions:
             result.recognition = runner
         else:
             result.separation = runner
-        result._interpolate = result.recognition._recognition_predict.interpolate_minute_gaps
+        if hasattr(result.recognition, "_recognition_predict"):
+            result._interpolate = result.recognition._recognition_predict.interpolate_minute_gaps
         return result
 
     def activate(self, task: ModelTask, version: str, expected_version: str):

@@ -161,7 +161,7 @@ function CollectionPage({ telemetry, snapshot, loading, reducedMotion, formalInp
     <section className="lifecycle-panel collection-output">
       <PanelTitle icon={CheckCircle} title="输出数据" meta="CAUSAL WINDOWS" />
       <div className="output-window"><b>120 分钟</b><span>资源辨识窗口</span><small>输出光伏、能源站、充电桩概率与状态</small></div>
-      <div className="output-window"><b>240 分钟</b><span>光伏功率分离窗口</span><small>输出初始光伏功率与活动概率</small></div>
+      <div className="output-window"><b>240 分钟</b><span>光伏功率分离窗口</span><small>输出分离光伏功率与活动概率</small></div>
       <p>仅允许两端有真实锚点且不超过 3 分钟的插值；目标分钟必须为真实数据点。</p>
     </section>
   </div>;
@@ -271,7 +271,7 @@ function TrainingPage({ runs, loading, reducedMotion }: { runs: TrainingProcessR
         return <article key={run.run_id}>
           <header><span>{taskName(run.model_task)}</span><em>{run.status === "completed" ? "已完成" : run.status}</em></header>
           <b>{run.model_version}</b>
-          <div className="run-kpis"><span><small>输入形状</small><strong>{run.window_size_minutes} × {Number(source.input_channels ?? (run.model_task === "pv_separation" ? 7 : 4))}</strong></span><span><small>训练样本</small><strong>{run.sample_count.toLocaleString()}</strong></span><span><small>{metricName(run.metric_name)}</small><strong>{run.metric_value == null ? "—" : percentText(run.metric_value)}</strong></span></div>
+          <div className="run-kpis"><span><small>输入形状</small><strong>{run.window_size_minutes} × {Number(source.input_channels ?? (run.model_task === "pv_separation" ? 7 : 4))}</strong></span><span><small>训练样本</small><strong>{run.sample_count?.toLocaleString() ?? "未提供"}</strong></span><span><small>{metricName(run.metric_name)}</small><strong>{run.metric_value == null ? "—" : percentText(run.metric_value)}</strong></span></div>
           {!!source.evaluation_scope && <p className="archive-scope">{String(source.evaluation_scope)}</p>}
           {source.selected_seed != null && <p className="archive-scope">Seed {String(source.selected_seed)} · 最佳第 {String(source.best_epoch)} 轮 · 耗时 {Number(source.training_seconds).toFixed(2)} 秒{Number(source.auxiliary_sample_count) > 0 ? ` · 辅助预训练 ${Number(source.auxiliary_sample_count).toLocaleString()} 条 / 3 轮（下图为主训练）` : ""}</p>}
           <footer><span>模型：{String(source.model_name ?? "后台未记录")}</span><span>参数：{typeof source.parameters === "number" ? source.parameters.toLocaleString() : "—"}</span><span>{source.completion_time_source === "supplier_delivery_date" ? `交付：${String(source.completion_date)}（训练完成时间未记录）` : `完成：${source.completion_time_source === "user_assigned_date" ? `${String(source.completion_date)}（手动指定）` : run.completed_at ? dateTimeText(run.completed_at) : run.status === "completed" ? "未记录" : "进行中"}`}</span></footer>
@@ -337,7 +337,7 @@ function ValidationPage({ runs, loading, reducedMotion, approvedVersions }: { ru
         <header><span>{taskName(run.model_task)}</span><em className={run.release_checks.every((check) => check.status === "passed") ? "passed" : "pending"}>{run.release_checks.every((check) => check.status === "passed") ? "归档检查通过" : "仍有待验证项"}</em></header>
         <p className="archive-version">{run.model_version}</p>
         <div className="validation-score"><SealCheck weight="duotone" /><span><small>{metricName(run.metric_name)}</small><b>{run.metric_value == null ? "后台未记录" : percentText(run.metric_value)}</b></span></div>
-        <dl><div><dt>验证序列</dt><dd>{run.validation_series_name}</dd></div><div><dt>因果窗口</dt><dd>{run.window_size_minutes} 分钟</dd></div><div><dt>数据时间范围</dt><dd>{run.dataset_window_days} 天</dd></div><div><dt>训练样本</dt><dd>{run.sample_count.toLocaleString()} 条</dd></div></dl>
+        <dl><div><dt>验证序列</dt><dd>{run.validation_series_name}</dd></div><div><dt>因果窗口</dt><dd>{run.window_size_minutes} 分钟</dd></div><div><dt>数据时间范围</dt><dd>{run.dataset_window_days == null ? "未提供" : `${run.dataset_window_days} 天`}</dd></div><div><dt>训练样本</dt><dd>{run.sample_count == null ? "未提供" : `${run.sample_count.toLocaleString()} 条`}</dd></div></dl>
         <p>{String(parseSource(run).evaluation_scope ?? "验证集与训练集独立切分；具体数量以后台真实训练归档为准。")}</p>
         <EvaluationMetrics run={run} />
       </article>) : <EmptyState text="没有可验证的真实训练运行" />}</div>

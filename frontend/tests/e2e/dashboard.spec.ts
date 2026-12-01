@@ -5,7 +5,7 @@ test("方案二全流程首页、历史窗口和分钟追溯可用", async ({ pa
   await expect(page).toHaveTitle("新型能源智能辨识与分离平台");
   await expect(page.getByRole("region", { name: /全流程/ })).toBeVisible();
   await expect(page.getByRole("img", { name: "总开有功历史趋势" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "初始光伏历史趋势" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "分离光伏历史趋势" })).toBeVisible();
 
   await page.locator(".signal-card").filter({ hasText: "总开有功" }).click();
   const detailChart = page.getByRole("img", { name: "总开有功完整时间曲线" });

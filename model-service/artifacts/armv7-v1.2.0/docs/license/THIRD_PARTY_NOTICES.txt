@@ -1,0 +1,9 @@
+SDK 1.2.0 第三方组件
+
+动态库的模型与配置校验使用 PicoSHA2，JSON 读取使用 nlohmann/json。
+两个组件的版权及许可见 LICENSE_CPP_DEPENDENCIES.txt。
+
+ARM 工具链使用 GCC 及静态链接的 GCC C++ / GCC 运行时代码。
+许可和运行时例外见 LICENSE_GCC_GPLv3.txt 与 LICENSE_GCC_RUNTIME_EXCEPTION.txt。
+
+训练及导出使用 Microsoft LightGBM 4.7.0。设备端由项目的数值树推理实现读取冻结的模型参数。

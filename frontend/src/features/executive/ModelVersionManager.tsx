@@ -16,7 +16,8 @@ const completion = (run?: TrainingProcessRun) => {
     const source = JSON.parse(run?.source_record ?? "{}");
     if (source?.completion_time_source === "supplier_delivery_date" && /^\d{4}-\d{2}-\d{2}$/.test(source.completion_date)) {
       const time = Date.parse(`${source.completion_date}T00:00:00+08:00`);
-      if (Number.isFinite(time)) return { time, date: source.completion_date as string, text: source.completion_date as string };
+      if (Number.isFinite(time)) return { time, date: source.completion_date as string, text: source.completion_date as string,
+        archiveLabel: source.archive_kind === "imported_armv7_sdk" ? "交付归档" : "训练归档" };
     }
     if (source?.completion_time_source === "user_assigned_date" && /^\d{4}-\d{2}-\d{2}$/.test(source.completion_date)) {
       const time = Date.parse(`${source.completion_date}T00:00:00+08:00`);
@@ -99,7 +100,8 @@ export function ModelVersionManager({ runs, snapshot }: { runs: TrainingProcessR
       <div className="version-table"><div className="version-head"><span>模型类别</span><span>版本</span><span>运行状态</span><span>验证指标</span><span>完成时间</span></div>
         {sortedRuns.map(run => {
           const isActive = !catalog.isError && data?.active[run.model_task] === run.model_version;
-          return <div className={`version-row${isActive ? " is-active" : ""}`} key={run.run_id}><span>{tasks.find(item => item.task === run.model_task)?.name}</span><span className="archive-model-version" title={run.model_version}>{run.model_version}</span><span>{isActive ? <b className="archive-active-badge"><ShieldCheck aria-hidden="true" />当前生效</b> : "训练归档"}</span><span>{run.metric_value == null ? "—" : `${run.metric_name} ${percentText(run.metric_value)}`}</span><span>{completion(run).text}</span></div>;
+          const archive = completion(run);
+          return <div className={`version-row${isActive ? " is-active" : ""}`} key={run.run_id}><span>{tasks.find(item => item.task === run.model_task)?.name}</span><span className="archive-model-version" title={run.model_version}>{run.model_version}</span><span>{isActive ? <b className="archive-active-badge"><ShieldCheck aria-hidden="true" />当前生效</b> : archive.archiveLabel ?? "训练归档"}</span><span>{run.metric_value == null ? "—" : `${run.metric_name} ${percentText(run.metric_value)}`}</span><span>{archive.text}</span></div>;
         })}
         {!runs.length && <p className="model-operation-message">后台没有训练版本归档</p>}
       </div>

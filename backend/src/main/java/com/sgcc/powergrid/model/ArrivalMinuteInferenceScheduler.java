@@ -28,10 +28,11 @@ public class ArrivalMinuteInferenceScheduler {
     public void inferClosedMinute() {
         try {
             Map<String, Object> catalog = modelService.modelVersions();
-            String active = ((Map<String, String>) catalog.get("active")).get("pv_separation");
+            var active = (Map<String, String>) catalog.get("active");
             boolean arrivalModel = ((List<Map<String, Object>>) catalog.get("models")).stream().anyMatch(m ->
-                    active.equals(m.get("model_version")) && m.get("manifest") instanceof Map<?, ?> manifest
-                            && "small_s4d".equals(manifest.get("model_type")));
+                    active.containsValue(m.get("model_version")) && m.get("manifest") instanceof Map<?, ?> manifest
+                            && ("small_s4d".equals(manifest.get("model_type"))
+                                || "sgcc-56-field-arrival-minute.v1".equals(manifest.get("input_schema_version"))));
             if (!arrivalModel) return;
             OffsetDateTime decision = OffsetDateTime.now(ZoneOffset.UTC).withSecond(0).withNano(0);
             OffsetDateTime target = decision.minusMinutes(1);

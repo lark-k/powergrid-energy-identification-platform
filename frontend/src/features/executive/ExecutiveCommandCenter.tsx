@@ -164,7 +164,7 @@ export function ExecutiveCommandCenter() {
   const station = stations.find((item) => item.station_id === stationId);
   const signalSpecs: Record<SignalDetailSpec["title"], SignalDetailSpec> = {
     "总开有功": { title: "总开有功", tone: "cyan", data: chartData.total, conclusion: `分钟数据完整率 ${percentText(snapshot.quality.completeness_ratio)}`, streamingLabel: viewMode === "history" ? "历史数据拟实时推进" : "实时接口持续更新" },
-    "初始光伏": { title: "初始光伏", tone: "green", data: chartData.initial, conclusion: "模型分离的第一版结果", streamingLabel: viewMode === "history" ? "历史数据拟实时推进" : "实时接口持续更新" },
+    "分离光伏": { title: "分离光伏", tone: "green", data: chartData.initial, conclusion: "模型分离的第一版结果", streamingLabel: viewMode === "history" ? "历史数据拟实时推进" : "实时接口持续更新" },
     "矫正后光伏": { title: "矫正后光伏", tone: "violet", data: chartData.corrected, conclusion: correctedCount ? `已有 ${correctedCount.toLocaleString()} 个时刻完成反馈校正` : "等待真实分站反馈后校正", streamingLabel: viewMode === "history" ? "历史数据拟实时推进" : "实时接口持续更新" },
     "分站反馈": { title: "分站反馈", tone: "amber", data: chartData.feedback, conclusion: latestBatch ? `最新反馈批次 ${latestBatch.batch_id}` : "当前窗口尚无反馈批次", streamingLabel: viewMode === "history" ? "历史数据拟实时推进" : "实时接口持续更新" },
   };
@@ -193,7 +193,7 @@ export function ExecutiveCommandCenter() {
       <EnergyRiver snapshot={snapshot} activeStage={activeStage} playbackProgress={playbackProgress} reducedMotion={settings.reducedEffects} onOpen={setActiveStage} />
       <div className="signal-stack">
         <SignalMiniChart {...signalSpecs["总开有功"]} onSelect={pickAt} onOpen={() => setActiveSignal("总开有功")} />
-        <SignalMiniChart {...signalSpecs["初始光伏"]} onSelect={pickAt} onOpen={() => setActiveSignal("初始光伏")} />
+        <SignalMiniChart {...signalSpecs["分离光伏"]} onSelect={pickAt} onOpen={() => setActiveSignal("分离光伏")} />
         <SignalMiniChart {...signalSpecs["矫正后光伏"]} onSelect={pickAt} onOpen={() => setActiveSignal("矫正后光伏")} />
         <SignalMiniChart {...signalSpecs["分站反馈"]} onSelect={pickAt} onOpen={() => setActiveSignal("分站反馈")} />
       </div>

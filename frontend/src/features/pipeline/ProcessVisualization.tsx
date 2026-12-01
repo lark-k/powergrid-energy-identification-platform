@@ -314,7 +314,7 @@ function TrainingView({
         </div>
         <div><span>当前训练轮次</span><strong>{String(currentEpoch?.epoch ?? 0).padStart(2, "0")}<small> / {run.epochs.length} EPOCH</small></strong></div>
         <div><span>当前训练损失</span><strong>{currentEpoch?.training_loss.toFixed(3) ?? "--"}<small> LOSS</small></strong></div>
-        <div><span>有效训练样本</span><strong>{run.sample_count.toLocaleString()}<small> 条</small></strong></div>
+        <div><span>有效训练样本</span><strong>{run.sample_count == null ? "未提供" : `${run.sample_count.toLocaleString()} 条`}</strong></div>
         <div className="accent"><span>{metricText(run.metric_name)}</span><strong>{percentText(metricValue)}</strong></div>
       </div>
       <ProcessSteps mode="training" steps={replaySteps} />
@@ -340,7 +340,7 @@ function TrainingView({
             <header><span><Cpu weight="duotone" />训练运行监控</span><small>RUN TELEMETRY</small></header>
             <div className="runtime-focus">
               <span className="runtime-orbit"><Sparkle weight="fill" /></span>
-              <div><small>{trainingTaskText(run.model_task)}</small><strong>{run.model_version}</strong><span>{run.window_size_minutes} 分钟因果窗口 · {run.sample_count.toLocaleString()} 训练样本</span></div>
+              <div><small>{trainingTaskText(run.model_task)}</small><strong>{run.model_version}</strong><span>{run.window_size_minutes} 分钟因果窗口 · {run.sample_count == null ? "训练样本未提供" : `${run.sample_count.toLocaleString()} 条训练样本`}</span></div>
             </div>
             <div className="runtime-metrics">
               <span><small>最佳验证值</small><b>{bestValidationLoss?.toFixed(3) ?? "--"}</b></span>

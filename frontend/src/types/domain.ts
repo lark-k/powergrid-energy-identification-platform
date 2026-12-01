@@ -117,12 +117,12 @@ export interface ModelHealth {
 export interface TrainingSummary {
   status: "training" | "completed" | "failed";
   model_version: string;
-  dataset_window_days: number;
-  sample_count: number;
+  dataset_window_days: number | null;
+  sample_count: number | null;
   validation_score: number;
   metric_name?: string;
   metric_value?: number | null;
-  completed_at: string;
+  completed_at: string | null;
 }
 
 export interface NodeStatus {
@@ -217,10 +217,10 @@ export interface TrainingProcessRun {
   status: "queued" | "running" | "completed" | "failed";
   model_task: "resource_identification" | "pv_separation";
   model_version: string;
-  dataset_window_days: number;
+  dataset_window_days: number | null;
   window_size_minutes: number;
-  sample_count: number;
-  started_at: string;
+  sample_count: number | null;
+  started_at: string | null;
   completed_at: string | null;
   validation_score: number | null;
   metric_name: "macro_f1" | "activity_f1" | string;

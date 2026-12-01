@@ -57,7 +57,7 @@ export function PowerSeparationChart({ snapshot, range, onSelect }: Props) {
     legend: {
       top: 47, left: 10, itemWidth: 24, itemHeight: 3, icon: "roundRect", selectedMode: true,
       textStyle: { color: "#cce5f0", fontSize: 11, fontWeight: 550, textShadowBlur: 5, textShadowColor: "rgba(0,8,20,.9)" }, itemGap: 22,
-      data: ["总开有功", "初始光伏", "校正后光伏", "分站反馈", "剩余负荷"],
+      data: ["总开有功", "分离光伏", "校正后光伏", "分站反馈", "剩余负荷"],
     },
     tooltip: {
       trigger: "axis", confine: true, backgroundColor: "rgba(3, 12, 28, .97)", borderColor: "rgba(86, 224, 255, .58)",
@@ -73,7 +73,7 @@ export function PowerSeparationChart({ snapshot, range, onSelect }: Props) {
         const batch = snapshot.feedback_batches.find((item) => item.batch_id === row.batch_id);
         return `<div class="chart-tip"><b>${dateTimeText(row.event_time)}</b><span>${row.result_status}</span></div>
           <div class="tip-grid"><i>生成时间</i><em>${timeText(row.separation_time, true)}</em><i>到达时间</i><em>${batch ? timeText(batch.arrival_time, true) : "等待回传"}</em>
-          <i>台区总功率</i><em>${powerText(row.total_power_kw)} kW</em><i>初始光伏</i><em class="blue">${powerText(row.initial_pv_kw)} kW</em>
+          <i>台区总功率</i><em>${powerText(row.total_power_kw)} kW</em><i>分离光伏</i><em class="blue">${powerText(row.initial_pv_kw)} kW</em>
           <i>校正后光伏</i><em class="green">${powerText(row.corrected_pv_kw)} kW</em><i>分站参考</i><em class="amber">${powerText(row.station_feedback_value)} kW</em>
           <i>反馈状态</i><em>${row.feedback_status}</em><i>${separationConfidenceLabel(row)}</i><em>${percentText(separationConfidenceValue(row))}</em>
           <i>输入数据质量</i><em>${separationQualityText(row)}</em><i>模型</i><em>${row.model_version}</em>
@@ -118,7 +118,7 @@ export function PowerSeparationChart({ snapshot, range, onSelect }: Props) {
             { xAxis: realtimeStart, lineStyle: { color: "rgba(255,193,92,.7)", width: 1, type: "dashed", shadowBlur: 8, shadowColor: COLOR.amber }, label: { show: false } },
             { xAxis: now, lineStyle: { color: "#65eaff", width: 2, shadowBlur: 18, shadowColor: COLOR.cyan }, label: { show: true, formatter: `NOW\n${timeText(snapshot.now)}`, color: "#6decff", fontSize: 12, fontWeight: 750, borderColor: "rgba(101,234,255,.46)", borderWidth: 1, position: "insideEndBottom" } },
           ] } },
-      { ...line("初始光伏", "#4d89ff", 1.65), yAxisIndex: 1, z: 4, sampling: sevenDaySampling, data: visible.map((row) => [new Date(row.event_time).getTime(), row.initial_pv_kw]) },
+      { ...line("分离光伏", "#4d89ff", 1.65), yAxisIndex: 1, z: 4, sampling: sevenDaySampling, data: visible.map((row) => [new Date(row.event_time).getTime(), row.initial_pv_kw]) },
       { ...line("校正后光伏", "#4ff6b8", 2.2), yAxisIndex: 1, z: 6, sampling: sevenDaySampling, connectNulls: false, data: visible.map((row) => [new Date(row.event_time).getTime(), row.corrected_pv_kw]),
         areaStyle: { color: "rgba(36,245,181,.065)" } },
       { ...line("剩余负荷", COLOR.violet, 1.2), sampling: sevenDaySampling, lineStyle: { color: COLOR.violet, width: 1.2, type: "dashed", opacity: .74 }, data: visible.map((row) => [new Date(row.event_time).getTime(), row.remaining_load_kw]) },
