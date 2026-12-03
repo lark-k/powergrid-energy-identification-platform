@@ -1,0 +1,282 @@
+[
+  {
+    "key": "TotW_MA",
+    "unit": "kW",
+    "label": "三相总有功分钟平均值"
+  },
+  {
+    "key": "PhW_phsA_MA",
+    "unit": "kW",
+    "label": "A相有功分钟平均值"
+  },
+  {
+    "key": "PhW_phsB_MA",
+    "unit": "kW",
+    "label": "B相有功分钟平均值"
+  },
+  {
+    "key": "PhW_phsC_MA",
+    "unit": "kW",
+    "label": "C相有功分钟平均值"
+  },
+  {
+    "key": "TotVar_MA",
+    "unit": "kvar",
+    "label": "三相总⽆功分钟平均值"
+  },
+  {
+    "key": "PhVar_phsA_MA",
+    "unit": "kvar",
+    "label": "A相⽆功分钟平均值"
+  },
+  {
+    "key": "PhVar_phsB_MA",
+    "unit": "kvar",
+    "label": "B相⽆功分钟平均值"
+  },
+  {
+    "key": "PhVar_phsC_MA",
+    "unit": "kvar",
+    "label": "C相⽆功分钟平均值"
+  },
+  {
+    "key": "PhV_phsA",
+    "unit": "V",
+    "label": "总进线A相电压"
+  },
+  {
+    "key": "PhV_phsB",
+    "unit": "V",
+    "label": "总进线B相电压"
+  },
+  {
+    "key": "PhV_phsC",
+    "unit": "V",
+    "label": "总进线C相电压"
+  },
+  {
+    "key": "A_phsA",
+    "unit": "A",
+    "label": "总进线A相电流"
+  },
+  {
+    "key": "A_phsB",
+    "unit": "A",
+    "label": "总进线B相电流"
+  },
+  {
+    "key": "A_phsC",
+    "unit": "A",
+    "label": "总进线C相电流"
+  },
+  {
+    "key": "TotPF_AA",
+    "unit": "无量纲",
+    "label": "三相总算术功率因数"
+  },
+  {
+    "key": "TotW_PSD",
+    "unit": "kW",
+    "label": "总有功1秒序列总体标准差"
+  },
+  {
+    "key": "PhW_phsA_PSD",
+    "unit": "kW",
+    "label": "A相有功1秒序列总体标准差"
+  },
+  {
+    "key": "PhW_phsB_PSD",
+    "unit": "kW",
+    "label": "B相有功1秒序列总体标准差"
+  },
+  {
+    "key": "PhW_phsC_PSD",
+    "unit": "kW",
+    "label": "C相有功1秒序列总体标准差"
+  },
+  {
+    "key": "TotVar_PSD",
+    "unit": "kvar",
+    "label": "三相总⽆功1秒序列总体标准差"
+  },
+  {
+    "key": "PhVar_phsA_PSD",
+    "unit": "kvar",
+    "label": "A相计量总无功1秒序列总体标准差"
+  },
+  {
+    "key": "PhVar_phsB_PSD",
+    "unit": "kvar",
+    "label": "B相计量总无功1秒序列总体标准差"
+  },
+  {
+    "key": "PhVar_phsC_PSD",
+    "unit": "kvar",
+    "label": "C相计量总无功1秒序列总体标准差"
+  },
+  {
+    "key": "TotW_MCU",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度有功上升变化量"
+  },
+  {
+    "key": "PhW_phsA_MCU",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度A相有功上升变化量"
+  },
+  {
+    "key": "PhW_phsB_MCU",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度B相有功上升变化量"
+  },
+  {
+    "key": "PhW_phsC_MCU",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度C相有功上升变化量"
+  },
+  {
+    "key": "TotW_MCD",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度有功下降变化量"
+  },
+  {
+    "key": "PhW_phsA_MCD",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度A相有功下降变化量"
+  },
+  {
+    "key": "PhW_phsB_MCD",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度B相有功下降变化量"
+  },
+  {
+    "key": "PhW_phsC_MCD",
+    "unit": "kW",
+    "label": "本分钟最大3秒尺度C相有功下降变化量"
+  },
+  {
+    "key": "TotW_MEA",
+    "unit": "kW",
+    "label": "分钟末五秒总有功平均值"
+  },
+  {
+    "key": "PhW_phsA_MEA",
+    "unit": "kW",
+    "label": "分钟末五秒A相有功平均值"
+  },
+  {
+    "key": "PhW_phsB_MEA",
+    "unit": "kW",
+    "label": "分钟末五秒B相有功平均值"
+  },
+  {
+    "key": "PhW_phsC_MEA",
+    "unit": "kW",
+    "label": "分钟末五秒C相有功平均值"
+  },
+  {
+    "key": "A_SCC",
+    "unit": "无量纲",
+    "label": "三相电流短窗综合谐波⽐中位数"
+  },
+  {
+    "key": "TotVar_MCU",
+    "unit": "kvar",
+    "label": "最大3秒尺度有功上升变化对应⽆功变化"
+  },
+  {
+    "key": "TotVar_MCD",
+    "unit": "kvar",
+    "label": "最大3秒尺度有功下降变化对应⽆功变化"
+  },
+  {
+    "key": "TotVar_MEA",
+    "unit": "kvar",
+    "label": "分钟末5秒总⽆功平均值"
+  },
+  {
+    "key": "PhVar_phsA_MEA",
+    "unit": "kvar",
+    "label": "分钟末5秒A相无功平均值"
+  },
+  {
+    "key": "PhVar_phsB_MEA",
+    "unit": "kvar",
+    "label": "分钟末5秒B相无功平均值"
+  },
+  {
+    "key": "PhVar_phsC_MEA",
+    "unit": "kvar",
+    "label": "分钟末5秒C相无功平均值"
+  },
+  {
+    "key": "TotW_AAC",
+    "unit": "kW",
+    "label": "分钟内总有功平均绝对变化量"
+  },
+  {
+    "key": "PhW_phsA_AAC",
+    "unit": "kW",
+    "label": "分钟内A相有功平均绝对变化量"
+  },
+  {
+    "key": "PhW_phsB_AAC",
+    "unit": "kW",
+    "label": "分钟内B相有功平均绝对变化量"
+  },
+  {
+    "key": "PhW_phsC_AAC",
+    "unit": "kW",
+    "label": "分钟内C相有功平均绝对变化量"
+  },
+  {
+    "key": "TotVar_AAC",
+    "unit": "kvar",
+    "label": "分钟内三相总⽆功平均绝对变化量"
+  },
+  {
+    "key": "PhVar_phsA_AAC",
+    "unit": "kvar",
+    "label": "分钟内A相无功平均绝对变化量"
+  },
+  {
+    "key": "PhVar_phsB_AAC",
+    "unit": "kvar",
+    "label": "分钟内B相无功平均绝对变化量"
+  },
+  {
+    "key": "PhVar_phsC_AAC",
+    "unit": "kvar",
+    "label": "分钟内C相无功平均绝对变化量"
+  },
+  {
+    "key": "ImbNg_TotW",
+    "unit": "无量纲",
+    "label": "三相有功变化不均衡度"
+  },
+  {
+    "key": "ImbNg_TotVar",
+    "unit": "无量纲",
+    "label": "三相⽆功变化不均衡度"
+  },
+  {
+    "key": "TotW_MEC",
+    "unit": "次",
+    "label": "分钟内显著有功事件次数"
+  },
+  {
+    "key": "TotVar_MEC",
+    "unit": "次",
+    "label": "分钟内显著无功事件次数"
+  },
+  {
+    "key": "TotW_MTS",
+    "unit": "kW/s",
+    "label": "分钟内总有功趋势斜率"
+  },
+  {
+    "key": "TotVar_MTS",
+    "unit": "kvar/s",
+    "label": "分钟内总无功趋势斜率"
+  }
+]

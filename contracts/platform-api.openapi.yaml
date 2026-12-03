@@ -249,6 +249,73 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/TrainingRun' }
+  /stations/{stationId}/training-imports:
+    get:
+      operationId: listOfflineTrainingBatches
+      parameters: [{ $ref: '#/components/parameters/StationId' }]
+      responses:
+        '200':
+          description: 台区采集日期与按装置、采集日列出的历史文件
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  collection_dates: { type: array, items: { type: string, format: date } }
+                  files:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        import_id: { type: string }
+                        data_day: { type: string, format: date }
+                        file_name: { type: string }
+                        source_id: { type: string }
+                        meter_role: { type: string, enum: [main_switch, pv] }
+                        pv_direction: { enum: [-1, 0, 1, null] }
+                        direction_source: { enum: [configured, history, profile, pending, manual, null] }
+                        minute_count: { type: integer }
+  /stations/{stationId}/training-imports/{importId}/pv-direction:
+    put:
+      operationId: confirmPendingPvDirection
+      parameters:
+        - { $ref: '#/components/parameters/StationId' }
+        - { in: path, name: importId, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction]
+              properties:
+                direction: { type: integer, enum: [-1, 1], description: 发电时原始有功的符号 }
+      responses:
+        '204': { description: 已确认符号并按原始读数生成光伏标签 }
+        '404': { description: 当前台区中未找到该光伏文件 }
+        '409': { description: 该文件已按其他方向生成标签 }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /stations/{stationId}/training-imports/{importId}/minutes:
+    get:
+      operationId: getTrainingImportMinutes
+      parameters:
+        - { $ref: '#/components/parameters/StationId' }
+        - { in: path, name: importId, required: true, schema: { type: string } }
+        - { in: query, name: day, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: 指定文件当天的原始有符号通道、质量标记、测量和上报时刻及光伏标签
+          content:
+            application/json:
+              schema: { type: array, items: { type: object, additionalProperties: true } }
+  /stations/{stationId}/training-candidates/{version}:
+    delete:
+      operationId: deleteTrainingCandidate
+      parameters:
+        - { $ref: '#/components/parameters/StationId' }
+        - { in: path, name: version, required: true, schema: { type: string } }
+      responses:
+        '204': { description: 已从候选目录删除，保留已完成的验证记录 }
   /imports:
     post:
       operationId: createImport
@@ -261,7 +328,9 @@ paths:
               required: [station_id, data_type, file]
               properties:
                 station_id: { type: string }
-                data_type: { type: string, enum: [main_switch, pv_feedback] }
+                data_type: { type: string, enum: [main_switch, pv_feedback, offline_training] }
+                device_role: { type: string, enum: [auto, main_switch, pv, pv_positive, pv_negative], default: auto }
+                pair_role: { type: string, enum: [main_switch, pv], description: 配对文件需匹配的测点类型 }
                 file: { type: string, format: binary }
       responses:
         '202':
@@ -480,6 +549,8 @@ components:
       properties:
         station_id: { type: string }
         station_name: { type: string }
+        region_name: { type: [string, 'null'] }
+        feeder_name: { type: [string, 'null'] }
         timezone: { type: string }
         status: { type: string, enum: [active, inactive] }
     StationDataRange:
@@ -614,6 +685,10 @@ components:
         pv_value: { type: number }
         value_type: { type: string, enum: [average_power, energy] }
         capacity_kw: { type: number }
+        electrical_fields:
+          type: object
+          description: Same-minute PV meter channels available in batch point details. Phase active power is in kW with the original meter sign. Absent channels were not recorded.
+          additionalProperties: { type: number }
         quality_flag: { type: string }
         measurement_time: { type: [string, 'null'], format: date-time, description: Original MQTT item timestamp when available. }
         frame_time: { type: [string, 'null'], format: date-time, description: Original MQTT frame send timestamp when available. }
@@ -686,6 +761,9 @@ components:
         now: { type: string, format: date-time }
         station_id: { type: string }
         station_name: { type: string }
+        transformer_capacity_kva: { type: [number, 'null'], exclusiveMinimum: 0 }
+        service_user_count: { type: [integer, 'null'], minimum: 0 }
+        pv_user_count: { type: [integer, 'null'], minimum: 0, description: Registered PV households in the station. }
         minute_points: { type: array, items: { $ref: '#/components/schemas/MainSwitchMinutePoint' } }
         separation_results: { type: array, items: { $ref: '#/components/schemas/SeparationResult' } }
         substation_points: { type: array, items: { $ref: '#/components/schemas/PvFeedbackPoint' } }
@@ -768,6 +846,13 @@ components:
         import_id: { type: string }
         status: { type: string, enum: [accepted] }
         accepted_rows: { type: integer, minimum: 0 }
+        data_day: { type: string, format: date }
+        source_id: { type: string }
+        meter_role: { type: string, enum: [main_switch, pv] }
+        device_history: { type: boolean }
+        pv_direction: { type: integer, enum: [-1, 0, 1], description: 发电时有功的符号，0 表示待确认 }
+        direction_source: { type: string, enum: [configured, history, profile, pending, manual] }
+        minute_count: { type: integer, minimum: 0 }
     ExportRequest:
       type: object
       required: [station_id, from, to, format, include]

@@ -22,13 +22,13 @@ public class StationController {
                 .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
         if (admin) {
             return jdbc.sql("""
-                            select station_id, station_name, timezone, status
+                            select station_id, station_name, timezone, status, region_name, feeder_name
                             from station order by station_name
                             """)
                     .query(StationResponse.class).list();
         }
         return jdbc.sql("""
-                        select distinct s.station_id, s.station_name, s.timezone, s.status
+                        select distinct s.station_id, s.station_name, s.timezone, s.status, s.region_name, s.feeder_name
                         from station s join user_station_role r on r.station_id = s.station_id
                         where r.user_id = :userId order by s.station_name
                         """)
@@ -36,5 +36,6 @@ public class StationController {
                 .query(StationResponse.class).list();
     }
 
-    public record StationResponse(String stationId, String stationName, String timezone, String status) {}
+    public record StationResponse(String stationId, String stationName, String timezone, String status,
+                                  String regionName, String feederName) {}
 }

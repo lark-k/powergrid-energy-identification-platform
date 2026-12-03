@@ -13,14 +13,18 @@ class MqttTelemetryMapperTest {
     @Test void preservesAll56FieldsAndMasksBadQualityOrWrongMinute() throws Exception {
         var items = new java.util.ArrayList<java.util.Map<String, String>>();
         for (String name : com.sgcc.powergrid.measurement.ElectricalFields.NAMES) {
-            items.add(java.util.Map.of("name", name, "val", "1.234567", "quality", name.equals("A_SCC") ? "1" : "0",
+            items.add(java.util.Map.of("name", name, "val", "1.234567", "quality", List.of("A_SCC", "A_phsB", "PhW_phsB_MA").contains(name) ? "1" : "0",
                     "timestamp", name.equals("PhV_phsB") ? "2026-09-22T10:05:00+08:00" : "2026-09-22T10:00:00+08:00"));
         }
         byte[] payload = new ObjectMapper().writeValueAsBytes(java.util.Map.of("token", "full56", "datatype", "0",
                 "timestamp", "2026-09-22T10:01:00+08:00", "body", items));
-        var point = roleMapper(List.of("0004=A01:main_switch", "0001=A01:pv:-1")).map("topic/0004", payload).orElseThrow().point();
+        var routed = roleMapper(List.of("0004=A01:main_switch", "0001=A01:pv:-1"));
+        var point = routed.map("topic/0004", payload).orElseThrow().point();
         assertThat(point.electricalFields()).hasSize(55).containsEntry("TotW_MA", 1.234567);
         assertThat(point.fieldValidity()).hasSize(56).containsEntry("A_SCC", false).containsEntry("PhV_phsB", false).containsEntry("TotW_MA", true);
+        var pv = routed.map("topic/0001", payload).orElseThrow().feedback().points().getFirst();
+        assertThat(pv.electricalFields()).containsOnlyKeys("PhV_phsA", "PhV_phsC", "A_phsA", "A_phsC", "PhW_phsA_MA", "PhW_phsC_MA")
+                .containsEntry("A_phsA", 1.234567);
     }
     private static final String TOPIC =
             "PAnt/Broadcast/JSON/report/notification/PM201/202606050023";
@@ -102,6 +106,8 @@ class MqttTelemetryMapperTest {
         assertThat(pv.feedback().points()).singleElement().satisfies(point -> {
             assertThat(point.nodeId()).isEqualTo("pv");
             assertThat(point.pvValue()).isEqualTo(0.789214);
+            assertThat(point.electricalFields()).containsEntry("PhW_phsA_MA", -0.235295)
+                    .containsEntry("PhW_phsB_MA", -0.281486).doesNotContainKey("PhW_phsC_MA");
             assertThat(point.periodEnd()).isEqualTo(point.eventTime().plusMinutes(1));
         });
         assertThat(pv.feedback().capacityCoverageRatio()).isZero();

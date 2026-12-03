@@ -1,10 +1,13 @@
 package com.sgcc.powergrid.common;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sgcc.powergrid.feedback.FeedbackModels.BatchRequest;
 import com.sgcc.powergrid.feedback.FeedbackService;
 import com.sgcc.powergrid.measurement.IngestionModels;
+import com.sgcc.powergrid.measurement.ElectricalFields;
+import com.sgcc.powergrid.measurement.DeviceHistoryImport;
 import com.sgcc.powergrid.measurement.IngestionService;
 import com.sgcc.powergrid.measurement.MainSwitchMinutePoint;
 import com.sgcc.powergrid.security.StationAccessService;
@@ -44,6 +47,7 @@ public class ImportExportController {
     private final FeedbackService feedback;
     private final SnapshotService snapshots;
     private final StationAccessService access;
+    private final DeviceHistoryImport history;
 
     public ImportExportController(
             PlatformProperties properties,
@@ -51,13 +55,14 @@ public class ImportExportController {
             IngestionService ingestion,
             FeedbackService feedback,
             SnapshotService snapshots,
-            StationAccessService access) {
+            StationAccessService access, DeviceHistoryImport history) {
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.ingestion = ingestion;
         this.feedback = feedback;
         this.snapshots = snapshots;
         this.access = access;
+        this.history = history;
     }
 
     @PostMapping(value = "/imports", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -65,27 +70,64 @@ public class ImportExportController {
             @RequestParam("file") MultipartFile file,
             @RequestParam("station_id") String stationId,
             @RequestParam("data_type") String dataType,
+            @RequestParam(name = "device_role", defaultValue = "auto") String deviceRole,
+            @RequestParam(name = "pair_role", required = false) String pairRole,
             Authentication authentication,
             HttpServletRequest servletRequest) throws IOException {
         authorize(stationId, authentication);
         validateUpload(file);
         String requestId = String.valueOf(servletRequest.getAttribute(RequestIdFilter.ATTRIBUTE));
+        boolean json = MediaType.APPLICATION_JSON_VALUE.equals(file.getContentType());
+        if (!json && ("offline_training".equals(dataType) || "main_switch".equals(dataType))) {
+            String text = new String(file.getBytes(), StandardCharsets.UTF_8).replaceFirst("^\uFEFF", "");
+            if (DeviceHistoryImport.hasDeviceHeader(text)) {
+                return ResponseEntity.accepted().body(history.store(file, text, stationId, deviceRole, pairRole));
+            }
+        }
+        boolean offline = "offline_training".equals(dataType);
+        if (offline) {
+            try {
+                var document = json ? objectMapper.readTree(file.getBytes()) : null;
+                dataType = document != null && document.isObject() ? "pv_feedback" : "main_switch";
+            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "INVALID_JSON", "无法解析历史数据 JSON");
+            }
+        }
         int rows;
+        OffsetDateTime first;
+        String source;
         if ("main_switch".equals(dataType)) {
             List<MainSwitchMinutePoint> points = parseMainSwitch(file, stationId);
-            rows = ingestion.ingest(points, requestId).inserted();
+            if (offline) {
+                DeviceHistoryImport.requireRole("main_switch", pairRole);
+                return ResponseEntity.accepted().body(history.storeMain(file, stationId, points));
+            }
+            var earliest = points.stream().min(java.util.Comparator.comparing(MainSwitchMinutePoint::eventTime))
+                    .orElseThrow(() -> new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "EMPTY_FILE", "文件没有采集记录"));
+            first = earliest.eventTime();
+            source = earliest.sourceId();
+            rows = ingestion.ingest(points, requestId, false, true).inserted();
         } else if ("pv_feedback".equals(dataType) && MediaType.APPLICATION_JSON_VALUE.equals(file.getContentType())) {
             BatchRequest batch = objectMapper.readValue(file.getBytes(), BatchRequest.class);
             if (!stationId.equals(batch.stationId())) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "STATION_MISMATCH", "上传台区与批次台区不一致");
             }
+            if (offline) {
+                DeviceHistoryImport.requireRole("pv", pairRole);
+                return ResponseEntity.accepted().body(history.storeFeedback(file, stationId, batch));
+            }
             rows = feedback.ingest(batch, requestId).acceptedPoints();
+            var earliest = batch.points().stream().min(java.util.Comparator.comparing(p -> p.eventTime())).orElseThrow();
+            first = earliest.eventTime();
+            source = earliest.nodeId();
         } else {
             throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "UNSUPPORTED_IMPORT_TYPE",
                     "data_type 或文件格式不受支持");
         }
         return ResponseEntity.accepted().body(Map.of(
-                "import_id", UUID.randomUUID().toString(), "status", "accepted", "accepted_rows", rows));
+                "import_id", UUID.randomUUID().toString(), "status", "accepted", "accepted_rows", rows,
+                "data_day", first.withOffsetSameInstant(java.time.ZoneOffset.ofHours(8)).toLocalDate(),
+                "source_id", source, "meter_role", "main_switch".equals(dataType) ? "main_switch" : "pv"));
     }
 
     @PostMapping(value = "/exports", produces = "text/csv")
@@ -128,7 +170,21 @@ public class ImportExportController {
 
     private List<MainSwitchMinutePoint> parseMainSwitch(MultipartFile file, String stationId) throws IOException {
         if (MediaType.APPLICATION_JSON_VALUE.equals(file.getContentType())) {
-            List<MainSwitchMinutePoint> points = objectMapper.readValue(file.getBytes(), new TypeReference<>() {});
+            JsonNode document = objectMapper.readTree(file.getBytes());
+            if (document == null || !document.isArray() || document.isEmpty()) {
+                throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "EMPTY_FILE", "总开 JSON 应为包含采集记录的数组");
+            }
+            for (JsonNode row : document) {
+                for (String key : List.of("active_power_kw", "phase_a_power_kw", "phase_b_power_kw", "phase_c_power_kw", "coverage_ratio")) {
+                    if (!row.path(key).isNumber()) throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MISSING_READING", "总开 JSON 缺少数值字段 " + key);
+                }
+                for (String key : List.of("station_id", "event_time", "quality_flag", "source_id")) {
+                    if (!row.path(key).isTextual() || row.path(key).asText().isBlank()) {
+                        throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "MISSING_METADATA", "总开 JSON 缺少字段 " + key);
+                    }
+                }
+            }
+            List<MainSwitchMinutePoint> points = objectMapper.convertValue(document, new TypeReference<>() {});
             points.forEach(point -> {
                 if (!stationId.equals(point.stationId())) {
                     throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "STATION_MISMATCH", "上传数据包含其他台区");
@@ -153,6 +209,14 @@ public class ImportExportController {
             if (lines[lineIndex].isBlank()) continue;
             String[] values = lines[lineIndex].split(",", -1);
             try {
+                if (indexes.containsKey("station_id") && !stationId.equals(value(values, indexes, "station_id"))) {
+                    throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "STATION_MISMATCH", "上传数据包含其他台区");
+                }
+                Map<String, Double> electrical = new LinkedHashMap<>();
+                for (String field : ElectricalFields.NAMES) {
+                    Double observed = optionalNumber(values, indexes, field);
+                    if (observed != null) electrical.put(field, observed);
+                }
                 points.add(new MainSwitchMinutePoint(
                         stationId,
                         OffsetDateTime.parse(value(values, indexes, "event_time")),
@@ -166,7 +230,9 @@ public class ImportExportController {
                         optionalNumber(values, indexes, "pf"),
                         number(values, indexes, "coverage_ratio"),
                         value(values, indexes, "quality_flag"),
-                        value(values, indexes, "source_id")));
+                        value(values, indexes, "source_id"), electrical, Map.of()));
+            } catch (ApiException exception) {
+                throw exception;
             } catch (RuntimeException exception) {
                 throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "CSV_ROW_INVALID", "CSV 第 " + (lineIndex + 1) + " 行不合法");
             }

@@ -60,6 +60,7 @@ deploy/runtime-data/
 
 # Local design references, QA reports, and browser captures
 # Runtime images and user-facing guide assets remain versioned separately.
+/.playwright-cli/
 /design-qa.md
 /docs/design-qa/
 

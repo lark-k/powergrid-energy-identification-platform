@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sgcc.powergrid.common.ApiException;
 import com.sgcc.powergrid.common.JdbcValues;
 import com.sgcc.powergrid.common.PagedResponse;
+import com.sgcc.powergrid.measurement.ElectricalFields;
 import com.sgcc.powergrid.model.ModelRuntimeState;
 import com.sgcc.powergrid.integration.modelservice.ModelServiceClient;
 import java.time.OffsetDateTime;
@@ -42,6 +43,9 @@ public class SnapshotService {
         output.put("now", at);
         output.put("station_id", station.get("station_id"));
         output.put("station_name", station.get("station_name"));
+        output.put("transformer_capacity_kva", station.get("transformer_capacity_kva"));
+        output.put("service_user_count", station.get("service_user_count"));
+        output.put("pv_user_count", station.get("pv_user_count"));
         output.put("minute_points", minuteRows(stationId, from, at, 10080));
         output.put("separation_results", separationRows(stationId, from, at, at, 10080));
         output.put("substation_points", feedbackPointRows(stationId, null, at));
@@ -325,7 +329,10 @@ public class SnapshotService {
 
     private Map<String, Object> station(String stationId) {
         List<Map<String, Object>> rows = jdbc.sql(
-                        "select station_id, station_name, timezone, status from station where station_id = :stationId")
+                        """
+                        select station_id, station_name, timezone, status, transformer_capacity_kva, service_user_count, pv_user_count
+                        from station where station_id = :stationId
+                        """)
                 .param("stationId", stationId).query().listOfRows();
         if (rows.isEmpty()) {
             throw new ApiException(HttpStatus.NOT_FOUND, "STATION_NOT_FOUND", "台区 " + stationId + " 不存在");
@@ -448,15 +455,20 @@ public class SnapshotService {
 
     private List<Map<String, Object>> feedbackPointRows(String stationId, String batchId, OffsetDateTime at) {
         String batchPredicate = batchId == null ? "" : " and p.batch_id = :batchId";
+        String channels = batchId == null ? "" : ", p.electrical_fields_json";
         JdbcClient.StatementSpec query = jdbc.sql("""
                         select p.node_id, p.event_time as period_start, p.period_end, p.arrival_time,
                                p.batch_id, p.pv_value, p.value_type, p.capacity_kw, p.quality_flag,
-                               p.measurement_time, p.frame_time
+                               p.measurement_time, p.frame_time %s
                         from pv_feedback_point p join pv_feedback_batch b on b.batch_id = p.batch_id
                         where p.station_id = :stationId and b.arrival_time <= :at
-                        """ + batchPredicate + " order by p.event_time asc").param("stationId", stationId).param("at", at);
-        if (batchId != null) query = query.param("batchId", batchId);
-        return query.query().listOfRows();
+                        """.formatted(channels) + batchPredicate + " order by p.event_time asc").param("stationId", stationId).param("at", at);
+        if (batchId == null) return query.query().listOfRows();
+        return query.param("batchId", batchId).query().listOfRows().stream().map(raw -> {
+            Map<String, Object> row = new LinkedHashMap<>(raw);
+            row.put("electrical_fields", ElectricalFields.values(row.remove("electrical_fields_json")));
+            return row;
+        }).toList();
     }
 
     private List<Map<String, Object>> correctionRows(String stationId, OffsetDateTime from, OffsetDateTime to, int limit) {

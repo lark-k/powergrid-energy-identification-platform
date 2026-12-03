@@ -25,6 +25,9 @@ import org.springframework.stereotype.Component;
 public class MqttTelemetryMapper {
     private static final List<String> REQUIRED_POWER_NAMES =
             List.of("TotW_MA", "PhW_phsA_MA", "PhW_phsB_MA", "PhW_phsC_MA");
+    private static final List<String> PV_PHASE_CHANNELS =
+            List.of("PhV_phsA", "PhV_phsB", "PhV_phsC", "A_phsA", "A_phsB", "A_phsC",
+                    "PhW_phsA_MA", "PhW_phsB_MA", "PhW_phsC_MA");
     private static final DateTimeFormatter COMPACT_OFFSET_TIME = new DateTimeFormatterBuilder()
             .appendPattern("uuuu-MM-dd'T'HH:mm:ss")
             .optionalStart()
@@ -69,7 +72,8 @@ public class MqttTelemetryMapper {
                 items.put(item.name(), item);
             }
         }
-        List<String> requiredNames = binding.role().equals("pv") ? List.of("TotW_MA") : REQUIRED_POWER_NAMES;
+        boolean pvMeter = binding.role().equals("pv");
+        List<String> requiredNames = pvMeter ? List.of("TotW_MA") : REQUIRED_POWER_NAMES;
         List<Item> required = requiredNames.stream().map(name -> required(items, name)).toList();
         OffsetDateTime frameTime = parseTimestamp(notification.timestamp());
         OffsetDateTime dataTime = parseTimestamp(required.getFirst().timestamp());
@@ -84,7 +88,21 @@ public class MqttTelemetryMapper {
         OffsetDateTime eventTime = dataMinute;
         String qualityFlag = required.stream().allMatch(item -> "0".equals(item.quality()))
                 ? "good" : "warning";
-        if (binding.role().equals("pv")) {
+        Map<String, Double> electrical = new LinkedHashMap<>();
+        Map<String, Boolean> validity = new LinkedHashMap<>();
+        for (String name : pvMeter ? PV_PHASE_CHANNELS : ElectricalFields.NAMES) {
+            Item item = items.get(name);
+            boolean valid = false;
+            try {
+                if (item != null && item.timestamp() != null && dataMinute.isEqual(minute(parseTimestamp(item.timestamp())))) {
+                    Double number = optionalValue(item);
+                    valid = number != null && "0".equals(item.quality());
+                    if (number != null && (!pvMeter || valid)) electrical.put(name, number);
+                }
+            } catch (IllegalArgumentException ignored) { /* Mask malformed optional channels independently. */ }
+            validity.put(name, valid);
+        }
+        if (pvMeter) {
             // This test installation has one reference meter. Capacity is unknown (0), not estimated.
             // Import at a generation-negative meter is consumption, not generation: do not use abs().
             double pvKw = Math.max(0.0, value(required.getFirst()) * binding.powerDirection());
@@ -94,25 +112,9 @@ public class MqttTelemetryMapper {
                     eventTime, eventTime.plusMinutes(1), 1, List.of(deviceId), List.of(),
                     1, 0, 1, qualityFlag,
                     List.of(new Point(deviceId, eventTime, eventTime.plusMinutes(1),
-                            pvKw, "average_power", 0, qualityFlag, dataTime, frameTime)));
+                            pvKw, "average_power", 0, qualityFlag, dataTime, frameTime, electrical)));
             return Optional.of(new MappedMinute(deviceId, requestId(notification, payload),
                     frameTime, dataTime, null, feedback));
-        }
-        Map<String, Double> electrical = new LinkedHashMap<>();
-        Map<String, Boolean> validity = new LinkedHashMap<>();
-        for (String name : ElectricalFields.NAMES) {
-            Item item = items.get(name);
-            boolean valid = false;
-            try {
-                if (item != null && item.timestamp() != null && dataMinute.isEqual(minute(parseTimestamp(item.timestamp())))) {
-                    Double number = optionalValue(item);
-                    if (number != null) {
-                        electrical.put(name, number);
-                        valid = "0".equals(item.quality());
-                    }
-                }
-            } catch (IllegalArgumentException ignored) { /* Missing/invalid optional fields are masked, never fabricated. */ }
-            validity.put(name, valid);
         }
         MainSwitchMinutePoint point = new MainSwitchMinutePoint(
                 stationId,

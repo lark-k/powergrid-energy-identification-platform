@@ -33,6 +33,7 @@ export interface PVSubstationPoint {
   quality_flag: QualityFlag;
   measurement_time?: string | null;
   frame_time?: string | null;
+  electrical_fields?: Record<string, number | null>;
 }
 
 export interface FeedbackBatch {
@@ -148,6 +149,9 @@ export interface StationSnapshot {
   now: string;
   station_id: string;
   station_name: string;
+  transformer_capacity_kva?: number | null;
+  service_user_count?: number | null;
+  pv_user_count?: number | null;
   minute_points: MainSwitchMinutePoint[];
   separation_results: SeparationResult[];
   substation_points: PVSubstationPoint[];
@@ -163,6 +167,8 @@ export interface StationSnapshot {
 export interface StationSummary {
   station_id: string;
   station_name: string;
+  region_name?: string | null;
+  feeder_name?: string | null;
   timezone: string;
   status: string;
 }

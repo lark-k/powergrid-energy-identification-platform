@@ -54,7 +54,10 @@ export class MockStationAdapter implements StationDataAdapter {
   }
 }
 
-type StationApiRow = StationSummary | { stationId: string; stationName: string; timezone: string; status: string };
+type StationApiRow = StationSummary | {
+  stationId: string; stationName: string; timezone: string; status: string;
+  regionName?: string | null; feederName?: string | null;
+};
 
 export class RestStationAdapter implements StationDataAdapter {
   constructor(private readonly baseUrl: string) {}
@@ -64,6 +67,8 @@ export class RestStationAdapter implements StationDataAdapter {
     return rows.map((row) => "station_id" in row ? row : {
       station_id: row.stationId,
       station_name: row.stationName,
+      region_name: row.regionName,
+      feeder_name: row.feederName,
       timezone: row.timezone,
       status: row.status,
     });

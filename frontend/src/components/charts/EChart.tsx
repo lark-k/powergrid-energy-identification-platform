@@ -23,7 +23,10 @@ type SeriesHoverEvent = { value?: unknown };
 type DataZoomState = { start?: number; end?: number; startValue?: number | string; endValue?: number | string };
 type TooltipTarget = { seriesIndex: number; dataIndex: number };
 
-const timestampFromValue = (value: unknown) => Array.isArray(value) ? Number(value[0]) : Number.NaN;
+const timestampFromValue = (point: unknown) => {
+  const value = point !== null && typeof point === "object" && "value" in point ? point.value : point;
+  return Array.isArray(value) ? Number(value[0]) : Number.NaN;
+};
 
 export const findTooltipTarget = (option: EChartsOption, timestamp: number): TooltipTarget | null => {
   const series = Array.isArray(option.series) ? option.series : option.series ? [option.series] : [];
@@ -60,7 +63,7 @@ export function EChart({ option, className, onClick, preserveTooltipOnUpdate = f
     const chart = chartRef.current;
     if (!chart || chart.isDisposed()) return;
     const savedZoom = dataZoomStateRef.current;
-    chart.setOption(nextOption, { notMerge: true, lazyUpdate: true });
+    chart.setOption(nextOption, { notMerge: true, lazyUpdate: !freezeUpdatesOnHover });
     if (preserveDataZoomOnUpdate && savedZoom) {
       if (zoomRestoreFrameRef.current != null) window.cancelAnimationFrame(zoomRestoreFrameRef.current);
       zoomRestoreFrameRef.current = window.requestAnimationFrame(() => {
@@ -72,7 +75,7 @@ export function EChart({ option, className, onClick, preserveTooltipOnUpdate = f
         chart.dispatchAction({ type: "dataZoom", dataZoomIndex: 0, ...range });
       });
     }
-  }, [preserveDataZoomOnUpdate]);
+  }, [preserveDataZoomOnUpdate, freezeUpdatesOnHover]);
 
   useEffect(() => {
     if (!ref.current) return;

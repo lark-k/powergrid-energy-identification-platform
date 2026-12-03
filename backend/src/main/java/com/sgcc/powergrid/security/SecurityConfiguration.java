@@ -56,7 +56,7 @@ public class SecurityConfiguration {
         List<String> origins = properties.security().corsAllowedOrigins();
         configuration.setAllowedOrigins(origins == null ? List.of() : origins.stream()
                 .filter(value -> value != null && !value.isBlank()).toList());
-        configuration.setAllowedMethods(List.of("GET", "POST", "OPTIONS"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Request-ID", "X-Dev-User", "X-Dev-Roles"));
         configuration.setExposedHeaders(List.of("X-Request-ID"));
         configuration.setAllowCredentials(true);

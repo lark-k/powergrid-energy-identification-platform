@@ -1,5 +1,6 @@
 package com.sgcc.powergrid.feedback;
 
+import com.sgcc.powergrid.measurement.ElectricalFields;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 
 public final class FeedbackModels {
     private FeedbackModels() {}
@@ -21,13 +23,22 @@ public final class FeedbackModels {
             double capacityKw,
             @NotBlank String qualityFlag,
             OffsetDateTime measurementTime,
-            OffsetDateTime frameTime) {
+            OffsetDateTime frameTime,
+            Map<String, Double> electricalFields) {
+        public Point(String nodeId, OffsetDateTime eventTime, OffsetDateTime periodEnd,
+                double pvValue, String valueType, double capacityKw, String qualityFlag,
+                OffsetDateTime measurementTime, OffsetDateTime frameTime) {
+            this(nodeId, eventTime, periodEnd, pvValue, valueType, capacityKw, qualityFlag,
+                    measurementTime, frameTime, Map.of());
+        }
+
         public Point(String nodeId, OffsetDateTime eventTime, OffsetDateTime periodEnd,
                 double pvValue, String valueType, double capacityKw, String qualityFlag) {
             this(nodeId, eventTime, periodEnd, pvValue, valueType, capacityKw, qualityFlag, null, null);
         }
 
         public Point {
+            electricalFields = ElectricalFields.validate(electricalFields);
             if (eventTime != null && periodEnd != null && !periodEnd.isAfter(eventTime)) {
                 throw new IllegalArgumentException("period_end 必须晚于 event_time");
             }

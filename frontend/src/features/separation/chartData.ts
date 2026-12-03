@@ -43,6 +43,21 @@ export const powerAxisScale = (values: Array<number | null | undefined>): PowerA
   return min === max ? { min: min - interval, max: max + interval, interval } : { min, max, interval };
 };
 
+/** Fit a station trend to all observations in its visible window, including real peaks. */
+export function trendPowerAxis(values: number[]): PowerAxisScale {
+  const finite = values.filter(Number.isFinite);
+  if (!finite.length) return { min: 0, max: 1, interval: 0.25 };
+  const low = Math.min(...finite);
+  const high = Math.max(...finite);
+  const span = high - low;
+  const padding = span > 0 ? span * 0.08 : Math.max(Math.abs(low) * 0.005, 0.001);
+  // Even in watts, a three-decimal tick must have a distinct label.
+  const interval = Math.max(0.000001, niceInterval((span + 2 * padding) / 4));
+  const min = rounded(Math.floor((low - padding) / interval) * interval);
+  const max = rounded(Math.ceil((high + padding) / interval) * interval);
+  return { min: low >= 0 && high > 0 ? Math.max(0, min) : min, max, interval };
+}
+
 export const powerAxisTickText = (value: number) => {
   const absolute = Math.abs(value);
   const maximumFractionDigits = absolute >= 10 ? 0 : absolute >= 1 ? 1 : absolute >= 0.1 ? 2
